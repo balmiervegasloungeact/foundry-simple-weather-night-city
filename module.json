@@ -1,8 +1,8 @@
 {
   "id": "simple-weather-night-city",
   "title": "Simple Weather: Night City Edition",
-  "version": "0.1.2-beta",
-  "description": "Night City Weather DLC rules, calendar persistence, seasonal manual controls, active strange events and optional visual effects.",
+  "version": "0.1.3-beta",
+  "description": "Night City Weather DLC seasonal generation, persistent strange events, Celsius-first UI, chat announcements and optional V12 native weather FX.",
   "compatibility": {
     "minimum": "12",
     "verified": "12.343"
@@ -28,5 +28,5 @@
   },
   "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
   "manifest": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/raw/refs/heads/main/module.json",
-  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.2-beta/simple-weather-night-city.zip"
+  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.3-beta/simple-weather-night-city.zip"
 }

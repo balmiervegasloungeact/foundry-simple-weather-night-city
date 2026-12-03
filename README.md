@@ -1,23 +1,27 @@
-# Night City Weather 0.1.2-beta
+# Simple Weather: Night City Edition 0.1.3-beta
 
-Foundry 12.343 + Simple Calendar 2.4.18 beta. Separate daily conditions and active strange-weather event display. Date records from earlier betas retained under the same world setting.
+Foundry V12.343 / Simple Calendar 2.4.18 beta. **Test in CPR-Test first.**
 
-## Features
-- Official DLC seasonal 1d6 temperature and 1d6 condition tables, 1d10 strange table, 1d6 durations.
-- Seasonal manual dropdowns, Celsius-first display.
-- Persistent weather by date, pause and freeze controls, manual rerolls and chat.
-- Active strange events derived from their recorded start and duration, shown alongside independently generated daily weather.
-- Optional native scene rain/sleet effects, OFF by default.
+## Changes from 0.1.2
+- Correct human-readable strange-event start dates (internal date keys remain zero-based for compatibility).
+- Auto-chat announcement when a **new date** receives generated weather. Restoring existing dates never posts. Manual rerolls and manual overrides do not auto-post; use Post to Chat.
+- Chat includes Celsius-first weather, overlapping active strange events, and **GM-facing rules reminders**. No copyrighted DLC mechanics or full text reproduced; consult the DLC for exact mechanical effects.
+- Optional V12 native rain/snow mapping, including currently active strange events. No FXMaster adapter yet. Unmapped conditions leave scene weather unchanged.
+- Existing history and module ID unchanged.
 
-## Important beta limitations
-- Event coverage is calculated at the beginning of each in-game day, so hour/minute events may not show on later dates; exact intra-day duration and cross-midnight tracking require further testing.
-- Day duration calculation assumes 24-hour days. The calendar's custom day length is not yet considered.
-- Earlier v0.1.1 records may contain strange weather with no automatic event propagation, but are read as event origins where possible.
-- A previously recorded daily result is never overwritten automatically by a strange event.
-- Native scene weather is basic; no FXMaster adapter yet. No automated character mechanical penalties, since effects depend on circumstances and equipment.
-- Test in a backed-up world.
+## Settings
+- Announce newly generated weather in chat: ON by default.
+- Use native Foundry scene weather effects: OFF by default. Enabling can change scene weather. Disable when testing other FX modules.
+- Pause automatic weather generation / Freeze display: retained.
 
-## GitHub update workflow
-For seamless future updates, keep the newest `module.json` at the **root of the repository's main branch**. The manifest URL is a stable raw GitHub URL, while the `download` URL points to this tagged ZIP. Attach `simple-weather-night-city.zip` to release tag `0.1.2-beta`. For users installed from earlier prerelease manifest URLs, perform one manual reinstall/update using the stable manifest.
+## Known limitations
+- No automatic mechanical effects on actors.
+- Scene visual mapping limited to native rain/snow. Native scene effects may remain after weather stops; reset manually if needed.
+- Strange-event time coverage is calculated from the start of the calendar date; sub-day precision is not yet modeled.
+- Auto announcements occur only when a date is first generated; existing weather is never reposted on revisit.
+- The module has not been run inside Foundry in this environment. Check console and test in a backup world.
 
-Unofficial fan-made module; not endorsed by R. Talsorian Games. Original DLC prose is not redistributed.
+## Release
+Publish tag `0.1.3-beta`; attach `simple-weather-night-city.zip` and `module.json`. Keep repository root `module.json` on main updated to match the release for stable update detection.
+
+Unofficial fan content, not endorsed by R. Talsorian Games.
