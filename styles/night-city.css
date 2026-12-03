@@ -1,1 +1,2 @@
 .ncw{padding:14px;background:#171a1f;color:#e8e8e8}.ncw h2{color:#f3cb56;font-size:24px;margin:10px 0}.ncw-temp{font-size:18px}.ncw-date{opacity:.8}.ncw-event{padding:8px;border-left:3px solid #d6a94a;background:#292923}.ncw-event ul{padding-left:18px;margin:5px 0}.ncw-event li{margin:5px 0}.ncw-status{margin:14px 0}.ncw-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ncw-controls button{background:#eee;color:#222;min-height:34px}.ncw-controls button:last-child{grid-column:span 2}
+.ncw-disabled{opacity:.5}
