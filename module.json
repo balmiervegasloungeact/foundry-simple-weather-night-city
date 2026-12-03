@@ -1,8 +1,8 @@
 {
   "id": "simple-weather-night-city",
   "title": "Simple Weather: Night City Edition",
-  "version": "0.1.1-beta",
-  "description": "Night City Weather DLC rules for Foundry V12 with Simple Calendar 2.4.18 integration, persistent weather and pause/freeze controls.",
+  "version": "0.1.2-beta",
+  "description": "Night City Weather DLC rules, calendar persistence, seasonal manual controls, active strange events and optional visual effects.",
   "compatibility": {
     "minimum": "12",
     "verified": "12.343"
@@ -26,7 +26,7 @@
       }
     ]
   },
-  "manifest": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.1-beta/module.json",
-  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.1-beta/simple-weather-night-city.zip",
-  "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city"
+  "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
+  "manifest": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/raw/refs/heads/main/module.json",
+  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.2-beta/simple-weather-night-city.zip"
 }
