@@ -1,8 +1,8 @@
 {
   "id": "simple-weather-night-city",
   "title": "Simple Weather: Night City Edition",
-  "description": "Night City Weather DLC table-based weather for Cyberpunk RED. Calendar-linked, persistent, pausable, with scene effects. Unofficial fan-made module.",
-  "version": "0.1.0-beta",
+  "version": "0.1.1-beta",
+  "description": "Night City Weather DLC rules for Foundry V12 with Simple Calendar 2.4.18 integration, persistent weather and pause/freeze controls.",
   "compatibility": {
     "minimum": "12",
     "verified": "12.343"
@@ -10,12 +10,6 @@
   "authors": [
     {
       "name": "balmiervegasloungeact"
-    },
-    {
-      "name": "Dov Rosenberg (Simple Weather inspiration/assets)"
-    },
-    {
-      "name": "TheFlatline (Night City Weather artwork)"
     }
   ],
   "esmodules": [
@@ -32,7 +26,7 @@
       }
     ]
   },
-  "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
-  "manifest": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/latest/download/module.json",
-  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/latest/download/simple-weather-night-city.zip"
+  "manifest": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.1-beta/module.json",
+  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.1-beta/simple-weather-night-city.zip",
+  "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city"
 }

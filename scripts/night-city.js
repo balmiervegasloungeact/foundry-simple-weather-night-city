@@ -1,64 +1,24 @@
-// Night City Weather DLC tables: independent d6 rolls for temperature and conditions.
 const ID='simple-weather-night-city';
 const TABLES={
- winter:{temps:[['Cold',35,2],['Cold',40,4],['Cold',40,4],['Cool',50,10],['Cool',50,10],['Cool',60,15]],conditions:['Clear','Light Rain/Sleet','Overcast','Overcast','Heavy Rain/Sleet','Strange']},
- spring:{temps:[['Cold',40,4],['Cool',50,10],['Cool',50,10],['Cool',50,10],['Warm',60,15],['Warm',70,21]],conditions:['Clear','Light Rain','Overcast','Light Rain','Heavy Rain','Strange']},
- summer:{temps:[['Warm',60,15],['Warm',70,21],['Warm',70,21],['Hot',80,27],['Hot',80,27],['Hot',90,32]],conditions:['Light Rain','Clear','Overcast','Overcast','Clear','Strange']},
- autumn:{temps:[['Cool',40,4],['Warm',60,15],['Warm',60,15],['Warm',60,15],['Warm',70,21],['Hot',80,27]],conditions:['Light Rain/Sleet','Clear','Overcast','Overcast','Clear','Strange']}
-};
+ winter:{t:[['Cold',35,2],['Cold',40,4],['Cold',40,4],['Cool',50,10],['Cool',50,10],['Cool',60,15]],c:['Clear','Light Rain/Sleet','Overcast','Overcast','Heavy Rain/Sleet','Strange']},
+ spring:{t:[['Cold',40,4],['Cool',50,10],['Cool',50,10],['Cool',50,10],['Warm',60,15],['Warm',70,21]],c:['Clear','Light Rain','Overcast','Light Rain','Heavy Rain','Strange']},
+ summer:{t:[['Warm',60,15],['Warm',70,21],['Warm',70,21],['Hot',80,27],['Hot',80,27],['Hot',90,32]],c:['Light Rain','Clear','Overcast','Overcast','Clear','Strange']},
+ autumn:{t:[['Cool',40,4],['Warm',60,15],['Warm',60,15],['Warm',60,15],['Warm',70,21],['Hot',80,27]],c:['Light Rain/Sleet','Clear','Overcast','Overcast','Clear','Strange']}};
 const STRANGE=['Radioactive Windstorm','Ash Storm','Flooding','Blood Rain','Acid Rain','Deadly Thunderstorm','Inversion Smog','Temperature Extreme','Dust Storm','Blackout'];
-const DURATIONS=['minutes','minutes','days','hours','hours','minutes','days','days','minutes','days'];
+const UNITS=['minutes','minutes','days','hours','hours','minutes','days','days','minutes','days'];
 const roll=n=>Math.floor(Math.random()*n)+1;
-const get=key=>game.settings.get(ID,key);
-const set=(key,value)=>game.settings.set(ID,key,value);
-function calendar(){return globalThis.SimpleCalendar?.api;}
-function dateInfo(){
- const api=calendar();if(!api)return null;
- try {const d=api.getCurrentDate();if(!d)return null;
-  // Use numeric calendar fields, not a real-world Date, to support custom calendars.
-  const year=Number(d.year),month=Number(d.month),day=Number(d.day);
-  if(![year,month,day].every(Number.isFinite))return null;
-  return {year,month,day,key:`${year}:${month}:${day}`,label:`${year} / ${month} / ${day}`};
- }catch(e){console.warn(ID,'calendar read failed',e);return null;}
-}
-function season(month){if([12,1,2].includes(month))return 'winter';if([3,4,5].includes(month))return 'spring';if([6,7,8].includes(month))return 'summer';return 'autumn';}
-function generate(d){const s=season(d.month),table=TABLES[s],tr=roll(6),cr=roll(6),t=table.temps[tr-1];let condition=table.conditions[cr-1],strange=null;
- if(condition==='Strange'){const sr=roll(10),n=roll(6);condition=STRANGE[sr-1];if(sr===8)condition=t[0]==='Cold'||t[0]==='Cool'?'Cold Snap':'Heat Wave';const unit=DURATIONS[sr-1];strange={roll:sr,durationRoll:n,amount:unit==='minutes'?n*10:n,unit};}
- return {key:d.key,label:d.label,season:s,temperature:t[0],fahrenheit:t[1],celsius:t[2],condition,rolls:{temperature:tr,condition:cr},strange,manual:false,createdAt:Date.now()};}
-const effectName=(condition)=>{const c=condition.toLowerCase();if(c.includes('sleet'))return 'snow';if(c.includes('rain')||c.includes('thunderstorm'))return 'rain';return null;};
-let shown=null,windowApp=null,applying=false;
+const get=k=>game.settings.get(ID,k),set=(k,v)=>game.settings.set(ID,k,v);
+let app,shown=null,busy=false,lastDate=null;
+function date(){const api=globalThis.SimpleCalendar?.api;if(typeof api?.currentDateTime!=='function')return null;try{const d=api.currentDateTime();if(!d)return null;const year=Number(d.year),month=Number(d.month),day=Number(d.day);if(![year,month,day].every(Number.isInteger))return null;return {year,month,day,key:`${year}:${month}:${day}`,label:`${year} / ${month+1} / ${day+1}`};}catch(e){console.error(ID,'Calendar date read failed',e);return null;}}
+function season(m){const month=m+1;return [12,1,2].includes(month)?'winter':[3,4,5].includes(month)?'spring':[6,7,8].includes(month)?'summer':'autumn';}
+function generate(d){const s=season(d.month),table=TABLES[s],tr=roll(6),cr=roll(6),temp=table.t[tr-1];let condition=table.c[cr-1],strange=null;if(condition==='Strange'){const sr=roll(10),durationRoll=roll(6),unit=UNITS[sr-1];condition=STRANGE[sr-1];if(sr===8)condition=['Cold','Cool'].includes(temp[0])?'Cold Snap':'Heat Wave';strange={roll:sr,durationRoll,amount:unit==='minutes'?durationRoll*10:durationRoll,unit};}return {key:d.key,label:d.label,season:s,temperature:temp[0],fahrenheit:temp[1],celsius:temp[2],condition,rolls:{temperature:tr,condition:cr},strange,manual:false};}
 function fmt(w){return w?`${w.condition} | ${w.temperature} (${w.fahrenheit}°F / ${w.celsius}°C)`+(w.strange?` | ${w.strange.amount} ${w.strange.unit}`:''):'No weather recorded';}
-async function sceneFX(w){if(!game.user.isGM||!get('effectsEnabled'))return;const scene=canvas?.scene;if(!scene)return;
- const effect=w?effectName(w.condition):null;
- try{if(globalThis.FXMASTER?.filters?.weather){/* FXMaster integrations vary by release: avoid altering foreign FXMaster state. */}
- // Foundry V12 native scene weather values: rain, snow, leaves, fog, none.
- const weather=effect==='rain'?'rain':effect==='snow'?'snow':'';
- if(scene.weather!==weather)await scene.update({weather});
- }catch(e){console.warn(ID,'visual effect update failed',e);}
-}
-async function show(w){shown=w;await sceneFX(w);if(windowApp?.rendered)windowApp.render(false);Hooks.callAll('nightCityWeatherChanged',w);}
-async function sync(){const d=dateInfo();if(!d)return;if(!game.user.isGM){if(!get('frozen')){shown=get('records')[d.key]||null;if(windowApp?.rendered)windowApp.render(false);}return;}if(applying)return;applying=true;try{
- const saved=get('records')[d.key];if(saved){if(!get('frozen'))await show(saved);return;}
- if(get('paused')||get('frozen'))return;
- await record(generate(d));}finally{applying=false;}}
-async function record(w){const records=foundry.utils.deepClone(get('records'));records[w.key]=w;await set('records',records);if(!get('frozen'))await show(w);}
-async function manual(){const d=dateInfo();if(!d)return ui.notifications.warn('Simple Calendar date unavailable.');const v=await Dialog.prompt({title:'Set weather for this date',content:`<form><div class="form-group"><label>Condition</label><input name="condition" value="${shown?.condition||'Clear'}"/></div><div class="form-group"><label>Temperature (°F)</label><input name="temp" type="number" value="${shown?.fahrenheit||70}"/></div></form>`,callback:html=>({condition:html.find('[name=condition]').val(),temp:Number(html.find('[name=temp]').val())})});if(!v)return;const w={...generate(d),condition:String(v.condition),fahrenheit:v.temp,celsius:Math.round((v.temp-32)*5/9),manual:true,strange:null};await record(w);}
-async function reroll(){const d=dateInfo();if(!d)return ui.notifications.warn('Simple Calendar date unavailable.');await record(generate(d));}
-class NightCityWindow extends Application{
- static get defaultOptions(){return foundry.utils.mergeObject(super.defaultOptions,{id:'night-city-weather-window',title:'Night City Weather',width:390,height:'auto',resizable:false});}
- async _renderInner(){const d=dateInfo(),records=get('records'),w=shown,paused=get('paused'),frozen=get('frozen');const html=`<section class="ncw"><div class="ncw-date">${d?.label||'Simple Calendar unavailable'}</div><div class="ncw-condition">${w?.condition||'No weather recorded'}</div><div class="ncw-temp">${w?`${w.temperature} · ${w.fahrenheit}°F / ${w.celsius}°C`:''}</div><div class="ncw-detail">${w?.strange?`Duration: ${w.strange.amount} ${w.strange.unit}`:''}</div><div class="ncw-status">${paused?'⏸ Generation paused':'▶ Auto generation enabled'}${frozen?' · Display frozen':''}</div>${game.user.isGM?`<div class="ncw-controls"><button data-action="pause">${paused?'Resume generation':'Pause generation'}</button><button data-action="freeze">${frozen?'Unfreeze display':'Freeze display'}</button><button data-action="reroll">Regenerate date</button><button data-action="manual">Set manually</button><button data-action="chat">Post to chat</button></div>`:''}</section>`;return $(html);}
- activateListeners(html){super.activateListeners(html);html.find('button').on('click',async e=>{const a=e.currentTarget.dataset.action;if(a==='pause')await set('paused',!get('paused'));if(a==='freeze'){const was=get('frozen');await set('frozen',!was);if(was)await sync();}if(a==='reroll')await reroll();if(a==='manual')await manual();if(a==='chat'&&shown)await ChatMessage.create({content:`<strong>Night City Weather</strong><br>${shown.label}<br>${fmt(shown)}`});this.render(false);});}
-}
-Hooks.once('init',()=>{game.settings.register(ID,'records',{scope:'world',config:false,type:Object,default:{}});game.settings.register(ID,'paused',{name:'Pause automatic weather generation',hint:'Date changes will never roll new weather while paused. Saved weather can still display.',scope:'world',config:true,type:Boolean,default:false});game.settings.register(ID,'frozen',{name:'Freeze displayed weather',hint:'Keep current display and effects unchanged when the date changes.',scope:'world',config:true,type:Boolean,default:false});game.settings.register(ID,'effectsEnabled',{name:'Use Foundry scene weather effects',hint:'Map rain and sleet to native V12 scene weather. Unsupported conditions do not force an effect.',scope:'world',config:true,type:Boolean,default:false});});
-Hooks.once('ready',async()=>{windowApp=new NightCityWindow();game.nightCityWeather={open:()=>windowApp.render(true),sync,reroll,manual,generate,records:()=>get('records')};
- const api=calendar();if(!api){ui.notifications.warn('Night City Weather requires Simple Calendar.');return;}
- Hooks.on('simple-calendar-date-time-change',()=>sync());
- Hooks.on('simple-calendar-date-time-change-v2',()=>sync());
- Hooks.on('updateWorldTime',()=>sync());
- Hooks.on('canvasReady',()=>{if(shown)sceneFX(shown);});
- if(game.user.isGM)await sync();else{const d=dateInfo();shown=d?get('records')[d.key]||null:null;}
- // Every client has a persistent toolbar button, even if the calendar window is closed.
- Hooks.on('renderSceneControls',(_app,html)=>{if(html.find('#ncw-open').length)return;html.find('.main-controls').append('<li id="ncw-open" class="scene-control" title="Night City Weather"><i class="fas fa-cloud-rain"></i></li>');html.find('#ncw-open').on('click',()=>windowApp.render(true));});
- windowApp.render(true);
-});
-Hooks.on('updateSetting',(setting)=>{if(!setting.key?.startsWith(ID+'.'))return;if(setting.key===ID+'.records'||setting.key===ID+'.frozen'){const d=dateInfo();if(!get('frozen')&&d){shown=get('records')[d.key]||null;if(windowApp?.rendered)windowApp.render(false);}}});
+async function effects(w){if(!game.user.isGM||!get('effectsEnabled')||!canvas?.scene)return;const c=(w?.condition||'').toLowerCase();const weather=c.includes('sleet')?'snow':(c.includes('rain')||c.includes('thunderstorm'))?'rain':'';try{if(canvas.scene.weather!==weather)await canvas.scene.update({weather});}catch(e){console.warn(ID,'Scene weather failed',e);}}
+async function display(w){shown=w;await effects(w);if(app?.rendered)app.render(false);Hooks.callAll('nightCityWeatherChanged',w);}
+async function save(w){const records=foundry.utils.deepClone(get('records'));records[w.key]=w;await set('records',records);if(!get('frozen'))await display(w);}
+async function sync(){const d=date();if(!d)return;if(busy)return;busy=true;try{if(get('frozen'))return;const saved=get('records')[d.key];if(saved){if(shown?.key!==d.key||JSON.stringify(shown)!==JSON.stringify(saved))await display(saved);return;}if(!game.user.isGM){await display(null);return;}if(get('paused')){await display(null);return;}await save(generate(d));}catch(e){console.error(ID,'Sync failed',e);}finally{busy=false;}}
+async function reroll(){const d=date();if(!d)return ui.notifications.warn('Simple Calendar date unavailable');await save(generate(d));}
+async function manual(){const d=date();if(!d)return ui.notifications.warn('Simple Calendar date unavailable');const result=await Dialog.prompt({title:'Set weather for date',content:`<div class="form-group"><label>Condition</label><input name="condition" value="${shown?.condition||'Clear'}"></div><div class="form-group"><label>Temperature °F</label><input type="number" name="temp" value="${shown?.fahrenheit??70}"></div>`,callback:h=>({condition:h.find('[name=condition]').val(),temp:Number(h.find('[name=temp]').val())})});if(!result)return;const w={...generate(d),condition:String(result.condition),fahrenheit:result.temp,celsius:Math.round((result.temp-32)*5/9),manual:true,strange:null};await save(w);}
+class WeatherWindow extends Application{static get defaultOptions(){return foundry.utils.mergeObject(super.defaultOptions,{id:'night-city-weather-window',title:'Night City Weather',width:400,height:'auto',resizable:true});}async _renderInner(){const d=date(),w=shown,paused=get('paused'),frozen=get('frozen');return $(`<section class="ncw"><div>${d?.label||'Simple Calendar unavailable'}</div><h2>${w?.condition||'No weather recorded'}</h2><p>${w?`${w.temperature} · ${w.fahrenheit}°F / ${w.celsius}°C`:''}</p><p>${w?.strange?`Duration: ${w.strange.amount} ${w.strange.unit}`:''}</p><p>${paused?'⏸ Generation paused':'▶ Auto generation enabled'}${frozen?' · Display frozen':''}</p>${game.user.isGM?`<div class="ncw-controls"><button data-a="pause">${paused?'Resume generation':'Pause generation'}</button><button data-a="freeze">${frozen?'Unfreeze display':'Freeze display'}</button><button data-a="reroll">Regenerate date</button><button data-a="manual">Set manually</button><button data-a="chat">Post to chat</button></div>`:''}</section>`);}activateListeners(h){super.activateListeners(h);h.find('button').on('click',async e=>{const a=e.currentTarget.dataset.a;if(a==='pause'){await set('paused',!get('paused'));if(!get('paused'))await sync();}if(a==='freeze'){await set('frozen',!get('frozen'));if(!get('frozen'))await sync();}if(a==='reroll')await reroll();if(a==='manual')await manual();if(a==='chat'&&shown)await ChatMessage.create({content:`<b>Night City Weather</b><br>${shown.label}<br>${fmt(shown)}`});this.render(false);});}}
+Hooks.once('init',()=>{game.settings.register(ID,'records',{scope:'world',config:false,type:Object,default:{}});for(const [k,name,hint] of [['paused','Pause automatic weather generation','Prevent rolling weather for unvisited dates'],['frozen','Freeze displayed weather','Do not change weather display when calendar moves'],['effectsEnabled','Use Foundry scene weather effects','Updates scene weather; disabled by default']])game.settings.register(ID,k,{scope:'world',config:true,type:Boolean,default:false,name,hint});});
+Hooks.once('ready',async()=>{app=new WeatherWindow();game.nightCityWeather={open:()=>app.render(true),sync,reroll,manual,generate,records:()=>get('records')};if(!globalThis.SimpleCalendar?.api?.currentDateTime)ui.notifications.warn('Night City Weather requires Simple Calendar 2.4.18');Hooks.on('simple-calendar-date-time-change',()=>sync());Hooks.on('updateWorldTime',()=>sync());Hooks.on('canvasReady',()=>{if(shown)effects(shown);});Hooks.on('updateSetting',setting=>{if(setting.key===ID+'.records'||setting.key===ID+'.frozen')sync();});await sync();app.render(true);});

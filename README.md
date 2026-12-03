@@ -1,21 +1,9 @@
-# Simple Weather: Night City Edition (V12 beta)
+# Simple Weather: Night City Edition 0.1.1-beta
 
-Unofficial, independently adapted module using the Night City Weather DLC tables and a lightweight weather UI. This is a **beta requiring live Foundry V12.343 testing**, not a tested replacement for Simple Weather.
+Foundry V12.343 / Simple Calendar 2.4.18 compatibility beta. Uses `SimpleCalendar.api.currentDateTime()` and its zero-based month/day indexes. Weather is generated once per date and persisted in world settings; pause/freeze/manual controls. No forecasts.
 
-## Install
-Extract the ZIP into `Data/modules/simple-weather-night-city/` (the module.json must be at the root of that directory), restart Foundry, enable Simple Calendar and this module in the world. Disable original Simple Weather to avoid competing calendar hooks.
+**Testing only:** this build has not been exercised in a running Foundry world. Test in CPR-Test, with scene effects OFF. Strange weather durations are recorded but not expired automatically. Visual effects only map basic rain/sleet. This is a lightweight replacement UI, not the original Simple Weather UI.
 
-## Usage
-The weather window opens automatically. For macros, use `game.nightCityWeather.open()`, `game.nightCityWeather.reroll()`, or `game.nightCityWeather.sync()`. Controls: pause generation, freeze display, regenerate date, manual weather, post to chat. The date records are stored in a world setting. No forecasts.
+For a GitHub prerelease, attach both `module.json` and `simple-weather-night-city.zip` to release tag `0.1.1-beta`. Install using the version-specific manifest URL. The ZIP contains files at its root.
 
-## Caveats
-- Gregorian month mapping (1..12) assumed; custom Simple Calendar month numbering needs validation.
-- Strange weather duration is rolled as stated in DLC, but duration expiry and concurrent conditions are not automatically simulated.
-- FX mapping uses only native Foundry rain/snow, optional and OFF by default. Unmapped conditions retain their text result.
-- Sound playback is not implemented.
-- Simple Weather UI and original weather engine are NOT retained; this is an independent initial implementation using selected original assets.
-- Weather record storage uses world settings; large histories may eventually need migration to a journal/compendium.
-- The module has not been run inside Foundry V12.343; test in a backup world.
-
-## Attribution
-Based on concepts and the original Simple Weather workflow by Dov Rosenberg; artwork from TheFlatline Night City Weather Generator (game-icons.net CC BY 3.0). Night City Weather tables are from R. Talsorian Games' free DLC. Unofficial fan content, not endorsed by R. Talsorian Games. Review original licenses before public redistribution. No official DLC descriptive/mechanical prose is included.
+Unofficial fan project based on the free R. Talsorian Games Night City Weather DLC. No DLC descriptions reproduced.
