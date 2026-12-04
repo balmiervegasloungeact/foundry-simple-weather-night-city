@@ -1,51 +1,156 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**This file is the source of truth for future development.** Read it before changing any code.
+**Updated: 2026-12-04**  
+**Status: Living development contract, authoritative for subsequent work**
 
-## Non-negotiable architecture
-1. This is a genuine fork of **Simple Weather v1.20.2**, not a replacement UI or a new standalone weather app.
-2. Preserve its existing WeatherApplication, templates, FXMaster/Foundry effects manager, sounds, chat integration, player view, scene settings, keyboard controls, weather history and calendar integration wherever possible.
-3. Replace only the biome/hex-flower/climate-based **weather generation and mappings** with official Cyberpunk RED *Night City Weather* DLC tables. The DLC is authoritative; do not add non-RAW random transitions.
-4. Remove forecasts and all forecast UI and calculations.
-5. Preserve Foundry V12.343, Simple Calendar 2.4.18, FXMaster 7.5.2 compatibility.
-6. Existing tested behaviours: weather persistent by calendar date, no reroll on revisit, independent pause generation and freeze display, seasonal manual dropdowns, Celsius-first, automatic chat on first generation only, no duplicate announcements, active overlapping strange-weather events, manual overrides, and GM mechanical reminders in chat.
-7. Per-scene FX opt-in on Ambience tab only. FX below tokens. Do not overwrite manually configured effects. Remove only effects the module created. No FX for Overcast. Lightning infrequent.
-8. Keep module ID `simple-weather-night-city`, release ZIP `simple-weather-night-city.zip`, stable manifest in repository main branch. Preserve prior saved records when migrating.
-9. Do not publish or claim Foundry compatibility without testing in CPR-Test. The current v0.1.4 beta is a **reference prototype only**, not the foundation.
-10. No automated actor damage or conditions. Mechanical notes may be posted to chat, with DLC page references.
+## 1. Objective and non-negotiable architecture
 
-## Reference archives
-- Simple Weather 1.20.2: `sw1.20.2-module.txt` (ZIP renamed TXT)
-- Simple Calendar 2.4.18: `simple-calendar-v2.4.18.txt`
-- FXMaster 7.5.2: `FXMaster-7.5.2.txt`
-- Night City Weather DLC: `RTG-CPR-NightCityWeather.pdf`
-- Prior custom beta, when needed for migration comparisons: latest `simple-weather-night-city.zip`.
+Build a **genuine fork of Simple Weather v1.20.2** for Cyberpunk RED in **Foundry VTT 12.343**, using the official *Night City Weather* DLC as the authoritative rules source. This is **not** a new lightweight weather application inspired by Simple Weather.
 
-## Workflow gates
-A. Audit source architecture and license; identify exact existing functions to modify.
-B. Fork original code and UI intact, establish no-conflict module ID, baseline tests.
-C. Replace weather generator and condition mappings with exact RAW rolls; remove forecasts.
-D. Integrate persistence, pause/freeze, strange-event duration and chat; migrate prior data.
-E. Extend original FX/sounds/scene settings with Night City conditions; verify cleanup and below-token layering.
-F. Test in CPR-Test: date jumps, restart, pause, freeze, scene switching, FX cleanup, player view, sound, chat, and installation/update. Only then publish a beta release.
+- Preserve the original `WeatherApplication`, Handlebars UI/layout, player view, chat, keyboard controls, sound system, settings, scene integration, weather history and original `WeatherEffects`/FXMaster lifecycle wherever practical.
+- Replace the original biome, humidity, climate and hex-flower **weather generation and weather-condition mappings** with DLC seasonal tables and rules.
+- Remove forecasting entirely: no forecast UI, generation, settings or calculations.
+- Avoid unnecessary reimplementation of existing Simple Weather features. Modify the original architecture and source, retaining upstream attribution and reviewing its license before redistribution.
+- Use **Simple Calendar 2.4.18** and **FXMaster 7.5.2** as explicit integration targets.
+- Keep the original Simple Weather source, not the earlier independent Night City prototype, as the architectural foundation.
 
-## Known architectural findings
-- Original `WeatherApplication.updateDateTime()` already supports weather history in Simple Calendar notes, and `manualPauseToggle()` already exists.
-- Original `WeatherEffects.ts` uses FXMaster `fxmaster.switchParticleEffect` and filter APIs, and tracks effect names for cleanup.
-- Original `weatherGeneration.ts` owns the biome generation; `effectsMap.ts` maps visuals; `weather-dialog.hbs` owns original UI.
-- Original code includes forecast paths in `WeatherApplication.ts`, `weatherGeneration.ts` and template.
-- Simple Calendar v2.4.18 uses `SimpleCalendar.api.currentDateTime()` with zero-based month/day indexes. Original Simple Weather also calls `timestampToDate()`.
-- Strange weather can overlap with another current condition per DLC; do not suppress daily weather.
+## 2. Cyberpunk RED weather requirements
 
-## Release safety
-Do not package `upstream-simple-weather-1.20.2` unchanged as Night City Edition; it still uses the old rules and old module identity. This bundle is a **source baseline**, not an installable release.
+- Strict RAW seasonal 1d6 temperature and separate 1d6 Current Conditions rolls; on Strange Weather, use the DLC's 1d10 event and 1d6 duration rules.
+- Use the correct calendar month/season; Simple Calendar's API date has **zero-based month and day indexes**. Present human-readable dates as 1-based.
+- Celsius-first everywhere (window, manual controls, chat). Fahrenheit may be retained internally for interoperability.
+- Manual weather selection: **six season-specific temperature entries and six season-specific condition entries**, preserving duplicates as distinct die faces.
+- Disable Strange Weather and duration dropdowns unless Current Conditions is set to Strange Weather; enable immediately when selected.
+- Strange events persist for their RAW duration and may overlap with separately generated daily conditions and other ongoing strange events. Do not suppress a normal daily roll merely because an event remains active.
+- Track events by in-game date/time rather than by number of calendar advances. Support jumping over dates and backtracking; sub-day events require accurate time handling.
+- No automatic actor damage, conditions or penalties for now. Chat may show concise GM mechanical reminders and DLC references; do not reproduce protected DLC prose.
 
-## Development pace and release policy (user priority)
-- **Optimize for fewer user testing and publishing cycles.** Do more implementation, code review, static checks, and integration verification before handing off a release. Do not split closely related fixes into successive tiny versions.
-- **Batch related features and fixes into substantial milestones.** Fix multiple bugs in one release whenever practical. The user is comfortable testing several fixes together.
-- **Single-user private-use workflow.** Do not require pre-release designation, public rollout, semantic-version ceremony, or repeated GitHub publishing. Normal releases are fine.
-- **User time is scarce.** Prefer one comprehensive test checklist after a substantial build, not one or two tiny tests followed by another upload. Ask for screenshots/logs only when they diagnose a concrete blocker.
-- **Assistant-side verification first.** Perform source inspection, syntax validation, packaging checks, targeted tests and compatibility analysis before asking the user to install. Do not represent static validation as a Foundry runtime test.
-- **Use GitHub as source of truth.** Publish the complete source and a stable main-branch manifest. Deliver one consistently named `simple-weather-night-city.zip` and `module.json` when ready. Avoid asking for repeated reference uploads unless missing or changed.
-- **Avoid premature releases.** Keep the previous working version installed while developing; deliver a release candidate only after the complete intended batch is implemented. If runtime bugs remain, collect them and fix together when feasible.
-- **Safety is not optional.** Preserve backups, saved world settings, upstream attribution and test-world validation; speed means reducing churn, not skipping critical checks.
+## 3. Calendar, history and user workflow
+
+The same Foundry world hosts **two weekly gaming groups**. The GM frequently jumps between dates.
+
+- Generate weather **once per previously unrecorded in-game date**. Revisit restores the exact original result; never reroll automatically.
+- Persist weather and ongoing strange events across Foundry restarts and across calendar jumps.
+- Separate **Pause Generation** (no new rolls, saved dates may restore) from **Freeze Display** (display and FX remain unchanged while dates move).
+- Keep manual regeneration and manual overrides. Avoid data loss and migrate existing records from the previous `simple-weather-night-city` beta settings (`records` and/or `nightCityRecords`) without silently overwriting newer entries.
+- Automatically post a Celsius-first chat announcement **only when a new date is generated**; never repost merely for revisiting an existing date. Manual changes may be posted via explicit Post to Chat.
+- Handle rapid date changes and multiple calendar hooks without duplicate rolls, lost latest-date updates, or duplicate chat posts.
+- Preserve original player-facing functionality and settings wherever practical.
+
+## 4. Visual effects and sounds
+
+- **Reuse and extend original Simple Weather's FXMaster and sound integration** instead of creating an unrelated effects manager.
+- Per-scene Night City FX opt-in belongs **once on the Scene Configuration Ambience tab**, not repeated across tabs. Keep the global Off mode.
+- Render weather particles **below tokens**.
+- Own and remove only effects created by this module. Preserve manually configured FXMaster effects and unrelated filters. Changing to Clear must remove the module's rain/sleet; effects must not accumulate when switching scenes or weather.
+- **No Overcast visual effect.** Keep lightning infrequent, natural-looking and less intense.
+- Distinct visible presets for Light/Heavy Rain, Sleet, Acid Rain (green), Blood Rain (red), Deadly Thunderstorm, Dust Storm, Ash Storm, Inversion Smog and Radioactive Windstorm where FXMaster supports them. Flooding/Blackout need no invented particle effect.
+- Test scene switching, cleanup, overlapping effects, sounds, sound cleanup, manual FX preservation, and FXMaster 7.5.2 compatibility in Foundry, not just by syntax inspection.
+
+## 5. Identity and reference versions
+
+- Production module ID: `simple-weather-night-city`
+- GitHub repository: `https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city`
+- Production release ZIP: `simple-weather-night-city.zip`
+- Stable update manifest: `https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json`
+- Release download pattern: `https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/<version>/simple-weather-night-city.zip`
+- Separate staging module ID, when needed: `simple-weather-night-city-staging` (do not enable staging and production simultaneously).
+- References: `sw1.20.2-module.txt`, `simple-calendar-v2.4.18.txt`, `FXMaster-7.5.2.txt`, `RTG-CPR-NightCityWeather.pdf`, and previous custom beta archive when needed for migration comparisons.
+- Do not repeatedly request unchanged reference archives if available from the conversation or repository.
+
+## 6. Development pace and release policy (updated decision)
+
+- **User priority: minimize manual work and elapsed time.** Do substantial implementation, review, automated tests and packaging checks on the assistant side; batch related fixes when practical.
+- **Updated decision supersedes the previous “avoid releases until fully validated” gate:** The user explicitly prefers normal versioned releases and real-world testing over indefinitely delaying builds for theoretical compatibility. Deliver a usable test build when code-level checks pass, clearly label unverified behavior, and consolidate fixes in subsequent releases.
+- No pre-release designation is necessary for this single-user personal project. Normal GitHub releases are acceptable.
+- Do not overstate validation. Distinguish unit/static tests, successful packaging, GitHub Actions success, and **actual Foundry V12 runtime testing**.
+- Keep CPR-Test backed up; test there before enabling new builds in the live campaign. Do not require multiple tiny test rounds when one consolidated checklist will do.
+- A release may contain several known bugs. Record known limitations and prioritize startup failures, calendar integrity, data preservation and FX cleanup.
+- Work Microsoft 365 Copilot and personal GitHub are separate. Never ask for passwords or personal access tokens in chat; no assumption of GitHub write access from Copilot.
+
+## 7. GitHub Actions: established single-ZIP publishing workflow
+
+**This replaces earlier instructions to upload extracted source trees, install Git/gh/PowerShell, rename release assets, or manually attach `module.json`.**
+
+The repository uses `.github/workflows/release.yml`, displayed as **Build and publish Night City Weather from one ZIP**.
+
+1. Assistant supplies a small ZIP named **exactly** `night-city-source.zip` (not `Download night-city-source.zip` or a versioned filename). It contains the source and build tools but excludes the unchanged ~45 MB upstream sound assets.
+2. User uploads **that one ZIP unextracted to the repository root** using GitHub's browser upload interface and commits to `main`. Browser uploads have a 25 MiB per-file limit, so keep this source ZIP small.
+3. A push to `main` triggers the build workflow. It extracts the source, validates the manifest and JS, retrieves unchanged sound assets from upstream Simple Weather v1.20.2, packages `simple-weather-night-city.zip`, and produces an Actions artifact.
+4. **Publishing is automatic:** a push to `main` triggers validation, packaging and, only if those succeed, publication of the versioned GitHub Release. No manual `Run workflow` step is part of the normal process. Manual dispatch remains available for troubleshooting or exceptional circumstances.
+5. The workflow publishes a **normal versioned GitHub release**, attaching `simple-weather-night-city.zip` and `module.json`. **The release workflow does not itself update the repository-root `module.json`.** The root manifest must match the release version and download URL for Foundry to detect the update; verify or synchronize it as a separate release prerequisite.
+6. Increase the `version` and corresponding `download` URL inside the source `module.json` for each new release, and keep the repository-root `module.json` synchronized. Do not reuse an existing release tag or silently overwrite an existing release. A failed validation, packaging or publishing step must fail the workflow, not publish an incomplete release.
+7. The expected end-user experience is Foundry Setup → Add-on Modules → **Update**, without uninstall/reinstall, provided the installed module uses the stable manifest URL. Older installations may still point at version-specific or `/releases/latest/` URLs and require one-time correction.
+
+**Historical verification, 2026-12-04:** GitHub Actions workflow run **#9** succeeded with both **build** and **publish** green under the earlier manual-publish configuration; one build artifact of approximately 46.3 MB was produced. Run #10 built successfully on push but did not publish because the old publish job required `workflow_dispatch`. That restriction was removed in the corrected workflow for v0.2.1. **Automatic publishing after this correction remains unverified until a push-run produces the versioned release and required assets.** GitHub Actions success does not establish Foundry runtime functionality. Confirm release assets, stable manifest synchronization and Foundry update detection separately.
+
+### Release verification and operating procedure (v0.2.1 workflow correction)
+
+- Normal workflow: **Upload `night-city-source.zip` → Commit to `main` → Automatic validation → Automatic build → Automatic GitHub Release → Foundry Update** (once the stable root manifest is synchronized).
+- A green **build** is not proof of publication. Verify the matching versioned GitHub Release and both required assets (`simple-weather-night-city.zip` and `module.json`) before declaring a release published.
+- The publish job must depend on successful validation and packaging, run for pushes to `main`, and reject duplicate version tags. Never overwrite an existing release silently.
+- Keep the former manual-publishing instructions only as historical context; they are superseded by this procedure.
+
+### Packaging safeguards
+
+- Keep `module.json` at the root of the installable ZIP, with matching module ID, version, stable manifest URL and version-specific download URL.
+- Preserve correct relative paths for `scripts/`, `styles/`, `templates/`, `lang/`, `sounds/` and other runtime assets.
+- Validate archive integrity, referenced files, JS syntax and weather rules before publishing.
+- If upstream sound retrieval fails, stop the workflow instead of publishing an incomplete package.
+- Do not confuse the small **source ZIP** (`night-city-source.zip`) with the complete **Foundry installation ZIP** (`simple-weather-night-city.zip`).
+
+## 8. Development and testing history
+
+### Prototype v0.1.x (reference only)
+
+- The original standalone implementation demonstrated working calendar date recognition, weather generation, persistent history across dates and restarts, pause/freeze, Celsius-first manual controls, chat announcements and overlapping strange events in CPR-Test.
+- It did **not** preserve Simple Weather's full original UI and architecture; FXMaster cleanup was unreliable, and visual mapping was incomplete. This led to the architectural restart.
+- Preserve lessons and migrate data, but **do not use the prototype as the architectural base**.
+
+### Architectural rebuild / staging
+
+- Recovered Simple Weather v1.20.2 TypeScript sources from its source map; preserved original templates, sounds, styles and effects architecture.
+- Integrated a DLC weather-rules engine, seasonal manual controls, event history, and original-app FX mapping into source. Static tests and compilation were performed, but they did not prove runtime compatibility.
+- Staging `0.2.0-staging.1` failed initial startup in CPR-Test. Reported errors included unregistered `previousVersion` setting, undefined `attachedMode`, undefined `simpleCalendarInstalled`, and undefined `DEV`. A separate Chrome extension `DOMMonitor.resume` error was unrelated to the Foundry module.
+- Initialization guards and migration changes were made for version `0.2.0`, but **a successful live startup of that version has not yet been confirmed**. Do not mark it as fixed solely because GitHub Actions succeeded.
+
+### Current status at contract update
+
+- GitHub Actions one-ZIP build and publish workflow is operational (run #9 green).
+- Version `0.2.0` release publication was triggered successfully through automation. Verify the GitHub release assets and test the module in CPR-Test.
+- Foundry's Update button is the preferred ongoing installation path, using the stable manifest URL.
+- Next priority: confirm startup, original UI, calendar and persistence, player view, FXMaster lifecycle, sounds, event duration and migration in the real Foundry V12.343 test world. Record multiple issues and fix them together.
+
+## 9. Acceptance checklist
+
+A release is suitable for the **live campaign** only after:
+
+- [ ] Original Simple Weather interface opens and settings appear without startup errors.
+- [ ] Correct Simple Calendar date, zero-based indexing and seasonal RAW tables.
+- [ ] Daily weather persists across date jumps and restarts; no duplicate rolls or chat.
+- [ ] Pause/freeze/manual seasonal controls work.
+- [ ] Overlapping strange events persist for correct in-game durations.
+- [ ] Player-facing view, chat and original sounds function.
+- [ ] FXMaster effects activate, clean up, layer below tokens, preserve manual effects and respect scene opt-in.
+- [ ] Forecast functionality is absent.
+- [ ] Existing world records migrate safely; backups remain available.
+- [ ] Manifest-driven Foundry Update works without repeated reinstalls.
+- [ ] Upstream attribution and license obligations are satisfied.
+
+**Do not mistake a green GitHub Actions run for passing this acceptance checklist.**
+
+### 10. Exact deliverable filenames (mandatory)
+
+- **All delivered files must use their exact intended filenames, without any extra words or prefixes.** Never add `Download `, `Here is `, `Updated `, or other descriptive text to the actual filename.
+- Descriptive language belongs in the chat link label, **not in the downloadable file's name**. For example, a link labelled "Download project contract" must point to a file actually named `PROJECT_CONTRACT.md`.
+- Before delivering a file, verify the on-disk filename and the actual downloadable filename. Do not assume the link's display label determines the saved filename.
+- Use exactly these names when applicable:
+  - `PROJECT_CONTRACT.md` for the project contract.
+  - `night-city-source.zip` for the small source ZIP uploaded to GitHub.
+  - `simple-weather-night-city.zip` for the Foundry installation/release asset.
+  - `module.json` for the manifest.
+  - `release.yml` for the GitHub Actions workflow inside `.github/workflows/`.
+- **Case, spaces, punctuation, and extensions matter.** Any filename referenced by GitHub Actions, Foundry, or another automated process must match its expected name exactly.
+- Do not ask the user to rename a generated file as part of the normal workflow. If a generated download acquires an unwanted prefix, correct the deliverable and its link before handing it over.
+- When creating a ZIP, validate both the ZIP's own filename and its internal paths and filenames.
+- Treat filename mismatches as release-blocking packaging defects, not as user error. This requirement is informed by previous failures involving `Download night-city-source.zip` and `Download PROJECT_CONTRACT.md`.
