@@ -116,6 +116,7 @@ jobs:
           path: |
             build-source/dist/simple-weather-night-city.zip
             build-source/module.json
+            build-source/PROJECT_CONTRACT.md
           if-no-files-found: error
 
   publish:
@@ -155,9 +156,10 @@ jobs:
           # Update the stable manifest only after the release has been published.
           # GITHUB_TOKEN commits do not retrigger this push workflow.
           cp release-files/module.json module.json
+          cp release-files/PROJECT_CONTRACT.md PROJECT_CONTRACT.md
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add module.json
+          git add module.json PROJECT_CONTRACT.md
           if ! git diff --cached --quiet; then
             git commit -m "Sync stable manifest for $VERSION [skip ci]"
             git push origin HEAD:main
