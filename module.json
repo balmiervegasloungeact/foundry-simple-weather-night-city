@@ -1,32 +1,64 @@
 {
   "id": "simple-weather-night-city",
   "title": "Simple Weather: Night City Edition",
-  "version": "0.1.4-beta",
-  "description": "Night City Weather DLC rules, calendar persistence, seasonal manual controls, active strange events and optional visual effects.",
+  "description": "Simple Weather architecture adapted for Cyberpunk RED Night City weather",
   "compatibility": {
-    "minimum": "12",
+    "minimum": "10",
     "verified": "12.343"
   },
-  "authors": [
-    {
-      "name": "balmiervegasloungeact"
-    }
-  ],
   "esmodules": [
-    "scripts/night-city.js"
+    "scripts/index.js"
   ],
   "styles": [
-    "styles/night-city.css"
+    "styles/simple-weather.css"
   ],
-  "relationships": {
-    "requires": [
-      {
-        "id": "foundryvtt-simple-calendar",
-        "type": "module"
-      }
-    ]
-  },
+  "packs": [],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
+    },
+    {
+      "lang": "sv",
+      "name": "Svenska",
+      "path": "lang/sv.json"
+    },
+    {
+      "lang": "fr",
+      "name": "Fran\u00e7ais",
+      "path": "lang/fr.json"
+    },
+    {
+      "lang": "hi",
+      "name": "Hindi",
+      "path": "lang/hi.json"
+    },
+    {
+      "lang": "pl",
+      "name": "Polski",
+      "path": "lang/pl.json"
+    }
+  ],
+  "authors": [
+    {
+      "name": "Dov Rosenberg",
+      "#discord": "",
+      "#email": "",
+      "#url": ""
+    }
+  ],
+  "version": "0.2.0",
   "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
   "manifest": "https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json",
-  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.4-beta/simple-weather-night-city.zip"
+  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.2.0/simple-weather-night-city.zip",
+  "license": "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/LICENSE.md",
+  "readme": "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/README.md",
+  "bugs": "https://github.com/dovrosenberg/foundry-simple-weather/issues",
+  "changelog": "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/CHANGELOG.md"
 }

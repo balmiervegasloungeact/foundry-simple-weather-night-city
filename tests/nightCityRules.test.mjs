@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {SEASONS,seasonForMonth,generateNightCityWeather} from '../src/weather/nightCityRules.mjs';
+for(const [name,data] of Object.entries(SEASONS))test(`${name} has 6 independent entries`,()=>{assert.equal(data.temperature.length,6);assert.equal(data.condition.length,6);});
+test('calendar zero-based season boundaries',()=>{assert.equal(seasonForMonth(0),'winter');assert.equal(seasonForMonth(2),'spring');assert.equal(seasonForMonth(5),'summer');assert.equal(seasonForMonth(8),'autumn');assert.equal(seasonForMonth(11),'winter');});
+test('independent rolls: summer first temperature and last condition triggers strange',()=>{const rolls=[0,.999999, .2,.4];let i=0;const w=generateNightCityWeather({year:2045,month:6,day:13},()=>rolls[i++]);assert.equal(w.celsius,15);assert.equal(w.rolls.temperature,1);assert.equal(w.rolls.condition,6);assert.equal(w.condition,'Flooding');assert.equal(w.strange.amount,3);assert.equal(w.strange.unit,'days');});
+test('temperature extreme depends on temperature category',()=>{const rolls=[0, .9999, .75,0];let i=0;const w=generateNightCityWeather({year:2045,month:0,day:0},()=>rolls[i++]);assert.equal(w.condition,'Cold Snap');});
+test('ordinary weather does not roll strange weather',()=>{let calls=0;const w=generateNightCityWeather({year:2045,month:6,day:0},()=>{calls++;return 0;});assert.equal(calls,2);assert.equal(w.strange,null);});

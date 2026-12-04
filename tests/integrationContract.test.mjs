@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+const root=new URL('../',import.meta.url);
+const read=f=>fs.readFileSync(new URL(f,root),'utf8');
+test('manifest preserves fork identity and Foundry 12 compatibility',()=>{const m=JSON.parse(read('module.json'));assert.equal(m.id,'simple-weather-night-city-staging');assert.equal(m.compatibility.verified,'12.343');});
+test('original weather application and template are retained',()=>{const a=read('src/applications/WeatherApplication.ts');assert.match(a,/class WeatherApplication/);assert.match(read('templates/weather-dialog.hbs'),/swr-weather/);});
+test('calendar uses currentDateTime and listens for time changes',()=>{const m=read('src/main.ts');assert.match(m,/api.currentDateTime\(\)/);assert.match(m,/DateTimeChange/);assert.match(m,/updateWorldTime/);});
+test('world records and freeze settings registered',()=>{const m=read('src/main.ts');assert.match(m,/nightCityRecords/);assert.match(m,/nightCityFreeze/);});
+test('FXMaster tracks own particle effects and below token options',()=>{const s=read('src/weather/WeatherEffects.ts');assert.match(s,/this\._activeFXMParticleEffects\.includes\(key\)/);assert.match(s,/belowTokens: true/);assert.doesNotMatch(s,/key\.toString\(\)\.startsWith\('swr-'\)/);});
+test('no forecast panel',()=>{assert.doesNotMatch(read('templates/weather-dialog.hbs'),/swr-weather-forecast/);});
+test('manual weather uses d10 for strange and d6 for duration',()=>{const s=read('src/applications/WeatherApplication.ts');assert.match(s,/index===2\?10:6/);});
