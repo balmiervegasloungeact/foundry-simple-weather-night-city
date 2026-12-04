@@ -53,10 +53,10 @@
       "#url": ""
     }
   ],
-  "version": "0.2.5",
+  "version": "0.2.6",
   "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
   "manifest": "https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json",
-  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.2.5/simple-weather-night-city.zip",
+  "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.2.6/simple-weather-night-city.zip",
   "license": "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/LICENSE.md",
   "readme": "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/README.md",
   "bugs": "https://github.com/dovrosenberg/foundry-simple-weather/issues",
