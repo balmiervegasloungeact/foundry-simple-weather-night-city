@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-04**  
+**Updated: 2026-12-04 (v0.3.0)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -43,7 +43,7 @@ The same Foundry world hosts **two weekly gaming groups**. The GM frequently jum
 - Per-scene Night City FX opt-in belongs **once on the Scene Configuration Ambience tab**, not repeated across tabs. Keep the global Off mode.
 - Render weather particles **below tokens**.
 - Own and remove only effects created by this module. Preserve manually configured FXMaster effects and unrelated filters. Changing to Clear must remove the module's rain/sleet; effects must not accumulate when switching scenes or weather.
-- **No Overcast visual effect.** Keep lightning infrequent, natural-looking and less intense.
+- **Overcast:** uses the GM's exported light fog preset, controlled by the world setting *Night City: Overcast fog effect* (default on, per GM's v0.2.7 testing; supersedes the earlier "no Overcast visual"). Keep lightning infrequent, natural-looking and less intense.
 - Distinct visible presets for Light/Heavy Rain, Sleet, Acid Rain (green), Blood Rain (red), Deadly Thunderstorm, Dust Storm, Ash Storm, Inversion Smog and Radioactive Windstorm where FXMaster supports them. Flooding/Blackout need no invented particle effect.
 - Test scene switching, cleanup, overlapping effects, sounds, sound cleanup, manual FX preservation, and FXMaster 7.5.2 compatibility in Foundry, not just by syntax inspection.
 
@@ -192,3 +192,15 @@ A release is suitable for the **live campaign** only after:
 - Active event name and started/duration text occupy separate block lines.
 - The publishing workflow copies validated PROJECT_CONTRACT.md and module.json from the source archive to repository root only after a successful release.
 - Validate calendar-driven FX cleanup and simultaneous strange events in CPR-Test; code tests are not runtime validation.
+
+## 17. v0.3.0 consolidated rebuild (2026-12-04)
+- **Rebased on the untouched Simple Weather v1.20.2 source** (recovered from its source map). All Night City changes are isolated in `src/weather/nightCityRules.mjs`, `nightCityEvents.mjs`, `nightCityFX.mjs`, plus edits to `WeatherApplication.ts`, `WeatherEffects.ts`, `weatherGeneration.ts`, `WeatherData.ts`, `ModuleSettings.ts`, `main.ts`.
+- **FX ownership model:** every module effect is a scene flag key starting `swnc_` (v0.2.x `ncw-` keys are cleaned up). Each refresh compares the scene with the wanted set and removes/adds only those keys, serialized and coalesced. FXMaster's `switchParticleEffect` hook is never used: in 7.5.2 it ignores the name and toggles `core_<type>`, which caused the v0.2.7 back-to-back Light Rain toggle-off, Blood Rain revisit failure and leftover particles. The macros' global `updateParticleEffects`/`setFilters` calls are not used either.
+- **Presets:** all ten exported macros are stored in `reference/fx-macros/` and tests require the presets to match them exactly (only Blood Rain cloud speed 0.5 differs, s.15). No macro was supplied for Light Rain (Light Rain/Sleet minus hail) or Acid Rain (Blood Rain tinted #70d75a); both are marked DERIVED. Clear, Flooding, Blackout, Cold Snap and Heat Wave remove all module effects.
+- **Strange events:** stamped with start/end in-game timestamps when generated or applied; legacy records start at 00:00 of their date. Visuals and the "Active:" list follow the event window, so a 30-minute Ash Storm ends 30 minutes later. Ongoing events overlap the daily weather.
+- **Calendar:** one `updateWorldTime` path using `timestampToDate` (full date incl. weekday). Startup no longer rolls from saved state, so reloading Foundry does not reroll or repost today.
+- **Chat:** single original path (public/GM-only whisper, optional date header), Celsius-first; automatic only for a newly generated date or explicit Regenerate; Manual Apply never posts.
+- **Manual Apply** writes the current date's record (replacing it). Season selector Sync follows the calendar month; a fixed season changes which table is rolled.
+- **Removed:** forecasts (code, settings, UI), climate/humidity/biome bar, hex-cell custom chat messages, and `runWeather()` (warns).
+- **Build integrity:** `tools/build.mjs` (esbuild 0.28.1) stamps `scripts/index.js` with a SHA-256 of `src/`, `module.json` and `tsconfig.json`; tests fail on mismatch, and GitHub Actions rebuilds from `src/` and requires a byte-identical bundle.
+- **Test harness:** `tests/harness/foundryMock.mjs` simulates Foundry 12 settings/hooks/scenes, Simple Calendar 2.4.18 and FXMaster 7.5.2's flag hooks, and runs the real bundle. It reproduces the v0.2.7 FX failures with the v0.2.7 bundle and passes with v0.3.0. **Simulation only:** it does not prove rendering, PIXI, the Simple Calendar UI or real FXMaster drawing; CPR-Test verification is still required.
