@@ -64,13 +64,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION=$(python3 -c 'import json; print(json.load(open("module.json"))["version"])')
+          VERSION=$(python3 -c 'import json; print(json.load(open("release-files/module.json"))["version"])')
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "ERROR: Release $VERSION already exists. Bump module.json version first."
             exit 1
           fi
           gh release create "$VERSION" \
-            release-files/simple-weather-night-city.zip \
+            release-files/dist/simple-weather-night-city.zip \
             release-files/module.json \
             --target "$GITHUB_SHA" \
             --title "Night City Weather $VERSION" \
