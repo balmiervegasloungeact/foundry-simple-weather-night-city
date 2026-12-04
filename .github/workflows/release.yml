@@ -1,0 +1,75 @@
+name: Build and publish Foundry module
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundry-module-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate module and build ZIP
+        run: python3 tools/package_module.py
+
+      - name: Validate JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: simple-weather-night-city-build
+          path: |
+            dist/simple-weather-night-city.zip
+            module.json
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate-and-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download validated artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: simple-weather-night-city-build
+          path: release-files
+
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 -c 'import json; print(json.load(open("module.json"))["version"])')
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "ERROR: Release $VERSION already exists. Bump module.json version first."
+            exit 1
+          fi
+          gh release create "$VERSION" \
+            release-files/simple-weather-night-city.zip \
+            release-files/module.json \
+            --target "$GITHUB_SHA" \
+            --title "Night City Weather $VERSION" \
+            --notes "Install or update using the stable manifest URL in the repository README. Test in CPR-Test before enabling in the campaign world." \
+            --latest
