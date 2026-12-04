@@ -16,7 +16,7 @@ Build a **genuine fork of Simple Weather v1.20.2** for Cyberpunk RED in **Foundr
 
 ## 2. Cyberpunk RED weather requirements
 
-- Strict RAW seasonal 1d6 temperature and separate 1d6 Current Conditions rolls; on Strange Weather, use the DLC's 1d10 event and 1d6 duration rules.
+- Strict RAW seasonal 1d6 temperature and separate 1d6 Current Conditions rolls; on Strange Weather, use an independent 1d10 condition-table roll, 1d10 duration-column roll, then 1d6 duration-amount roll (project interpretation).
 - Use the correct calendar month/season; Simple Calendar's API date has **zero-based month and day indexes**. Present human-readable dates as 1-based.
 - Celsius-first everywhere (window, manual controls, chat). Fahrenheit may be retained internally for interoperability.
 - Manual weather selection: **six season-specific temperature entries and six season-specific condition entries**, preserving duplicates as distinct die faces.
@@ -167,3 +167,28 @@ A release is suitable for the **live campaign** only after:
 
 - v0.2.2 packaging and automatic publication worked, but CPR-Test exposed an unclosed `{{#if isGM}}` block in `templates/weather-dialog.hbs`, preventing the original window from rendering.
 - v0.2.3 closes that block before the toolbar and adds a template-block validation step to GitHub Actions. A balanced-block check is a structural safeguard, not a full Foundry runtime test.
+
+## 13. v0.2.4 integrated controls and calendar restoration
+- Restore compact calendar date/time area, including for clients with legacy `dateBox: false` settings.
+- Reuse original Season selector (Sync, Spring, Summer, Fall, Winter). Its selected season determines six separate RAW die-face options in Temperature and Current Conditions.
+- Show Strange Weather and Duration controls disabled unless Current Conditions is face 6 (Strange). Preserve duplicate die faces.
+- Apply is explicit; selections alone must not overwrite date records. Retire separate modal.
+- Preserve original toolbar, chat, FX and saved date-specific records. Runtime verification remains required.
+
+## 14. v0.2.5 FX presets and text sizing
+- The GM's exported Radioactive Windstorm preset uses FXMaster embers, fog filter and oldfilm filter; Blood Rain uses red rain and clouds particles. Use the exported options verbatim while creating uniquely named module-owned effects through the existing WeatherEffects lifecycle; do not execute the macros' global replacement calls.
+- Weather description and overlapping event text must wrap and expand vertically, including in compact/attached mode.
+- v0.2.4 seasonal manual controls and date persistence passed CPR-Test checks; do not regress them. FX filter compatibility and cleanup require real Foundry testing.
+
+## 15. v0.2.6 corrections
+- Strange Weather rolls independently: 1d10 condition, 1d10 duration-column entry, then 1d6 duration amount. Preserve saved historical records. This is the GM-selected interpretation.
+- Regeneration posts once; Clear and Heat Wave have no rain FX; remove only module-owned obsolete effects; format each active event on two lines.
+- Blood Rain cloud speed is 0.5. Additional custom FX presets require their source macros to be available; do not invent settings.
+- FXMaster cleanup and overlap require CPR-Test verification.
+
+## 16. v0.2.7 controls, FX and workflow
+- The single duration dropdown has ten 1d10 duration-column entries, including duplicates. Manual selection chooses the duration table row; final 1d6 is rolled invisibly when applying.
+- Preserve custom FXMaster macro parameters and module-owned effect lifecycle. Never globally replace unrelated FXMaster effects.
+- Active event name and started/duration text occupy separate block lines.
+- The publishing workflow copies validated PROJECT_CONTRACT.md and module.json from the source archive to repository root only after a successful release.
+- Validate calendar-driven FX cleanup and simultaneous strange events in CPR-Test; code tests are not runtime validation.
