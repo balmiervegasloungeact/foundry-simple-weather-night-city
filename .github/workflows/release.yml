@@ -78,6 +78,10 @@ jobs:
             node --check "$file"
           done < <(find scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
+      - name: Validate Handlebars block structure
+        working-directory: build-source
+        run: python3 tools/validate_templates.py
+
       - name: Run source tests
         working-directory: build-source
         run: node --test tests/*.test.mjs
