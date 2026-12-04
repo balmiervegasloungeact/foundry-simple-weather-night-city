@@ -1,90 +1,50 @@
-name: Build and publish Night City Weather from one ZIP
+name: Build and publish Foundry module
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'night-city-source.zip'
-      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: night-city-release
+  group: foundry-module-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  validate-and-package:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract and validate uploaded source
+      - name: Restore upstream Simple Weather sound assets
+        run: python3 tools/restore_sounds.py
+
+      - name: Validate module and build ZIP
+        run: python3 tools/package_module.py
+
+      - name: Validate JavaScript syntax
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import json
-          archive = Path('night-city-source.zip')
-          if not archive.is_file():
-              raise SystemExit('Missing night-city-source.zip. Upload the small source ZIP to that folder first.')
-          target = Path('work')
-          target.mkdir()
-          with ZipFile(archive) as z:
-              if z.testzip() is not None:
-                  raise SystemExit('Corrupt source ZIP')
-              for entry in z.infolist():
-                  path = Path(entry.filename)
-                  if path.is_absolute() or '..' in path.parts or entry.filename.startswith('/'):
-                      raise SystemExit('Unsafe path in ZIP')
-                  if entry.is_dir():
-                      continue
-                  if (target / path).resolve().is_relative_to(target.resolve()) is False:
-                      raise SystemExit('Unsafe ZIP path')
-                  destination = target / path
-                  destination.parent.mkdir(parents=True, exist_ok=True)
-                  destination.write_bytes(z.read(entry))
-          m = json.loads((target / 'module.json').read_text())
-          if m.get('id') != 'simple-weather-night-city':
-              raise SystemExit('Unexpected module ID')
-          version = str(m.get('version', ''))
-          expected = f'https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/{version}/simple-weather-night-city.zip'
-          stable = 'https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json'
-          if not version or m.get('download') != expected or m.get('manifest') != stable:
-              raise SystemExit('Invalid version, download URL or stable manifest URL')
-          print('Validated version:', version)
-          PY
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
-      - name: Restore unchanged upstream sounds
-        run: python3 work/tools/restore_sounds.py
-
-      - name: Check JavaScript syntax
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f work/scripts/index.js
-          node --check work/scripts/index.js
-
-      - name: Build complete Foundry ZIP
-        run: python3 work/tools/package_module.py
-
-      - name: Upload validated build
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: night-city-build
+          name: simple-weather-night-city-build
           path: |
-            work/dist/simple-weather-night-city.zip
-            work/module.json
+            dist/simple-weather-night-city.zip
+            module.json
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: build
+    if: github.ref == 'refs/heads/main'
+    needs: validate-and-package
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,45 +52,27 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Download validated build
+      - name: Download validated artifact
         uses: actions/download-artifact@v4
         with:
-          name: night-city-build
+          name: simple-weather-night-city-build
           path: release-files
 
-      - name: Publish release and update stable manifest
-        shell: bash
+      - name: Publish versioned release
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
-          VERSION=$(python3 -c 'import json; print(json.load(open("release-files/module.json"))["version"])')
-          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $VERSION already exists. Bump the version before publishing again."
+          VERSION=$(python3 -c 'import json; print(json.load(open("module.json"))["version"])')
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "ERROR: Release $VERSION already exists. Bump module.json version first."
             exit 1
           fi
           gh release create "$VERSION" \
-            release-files/dist/simple-weather-night-city.zip \
+            release-files/simple-weather-night-city.zip \
             release-files/module.json \
-            --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Night City Weather $VERSION" \
-            --notes "Foundry V12 test build. Validate in CPR-Test before using in the campaign world." \
+            --notes "Install or update using the stable manifest URL in the repository README. Test in CPR-Test before enabling in the campaign world." \
             --latest
-          # Keep Foundry's stable update manifest synchronized with the published release.
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          from pathlib import Path
-          repo = os.environ['GITHUB_REPOSITORY']
-          payload = base64.b64encode(Path('release-files/module.json').read_bytes()).decode()
-          lookup = subprocess.run(['gh','api',f'repos/{repo}/contents/module.json'],capture_output=True,text=True)
-          data = {'message':'Update Foundry manifest for published release', 'content':payload, 'branch':'main'}
-          if lookup.returncode == 0:
-              data['sha'] = json.loads(lookup.stdout)['sha']
-          elif '404' not in lookup.stderr:
-              raise SystemExit(lookup.stderr)
-          result = subprocess.run(['gh','api','--method','PUT',f'repos/{repo}/contents/module.json','--input','-'],input=json.dumps(data),text=True,capture_output=True)
-          if result.returncode:
-              raise SystemExit('Release published, but stable manifest update failed: '+result.stderr)
-          print('Stable manifest updated for release')
-          PY
