@@ -154,3 +154,16 @@ A release is suitable for the **live campaign** only after:
 - Do not ask the user to rename a generated file as part of the normal workflow. If a generated download acquires an unwanted prefix, correct the deliverable and its link before handing it over.
 - When creating a ZIP, validate both the ZIP's own filename and its internal paths and filenames.
 - Treat filename mismatches as release-blocking packaging defects, not as user error. This requirement is informed by previous failures involving `Download night-city-source.zip` and `Download PROJECT_CONTRACT.md`.
+
+## 11. v0.2.2 authoritative source build correction
+
+- The root `night-city-source.zip` is the only authoritative source input for GitHub Actions. Build in a clean extracted directory, not from loose repository files.
+- Verify the packaged `scripts/index.js` matches the source ZIP entrypoint byte-for-byte and contains startup regression fixes.
+- Publish only after packaging and tests succeed; then synchronize repository-root `module.json` to the published version.
+- Commits unrelated to the source ZIP must not republish an existing version.
+- v0.2.1 failed CPR-Test startup with the previous weather-window and chat-function errors. v0.2.2 is untested in Foundry until CPR-Test confirms it.
+
+## 12. v0.2.3 Handlebars template regression
+
+- v0.2.2 packaging and automatic publication worked, but CPR-Test exposed an unclosed `{{#if isGM}}` block in `templates/weather-dialog.hbs`, preventing the original window from rendering.
+- v0.2.3 closes that block before the toolbar and adds a template-block validation step to GitHub Actions. A balanced-block check is a structural safeguard, not a full Foundry runtime test.
