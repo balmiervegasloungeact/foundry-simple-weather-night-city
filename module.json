@@ -27,6 +27,6 @@
     ]
   },
   "url": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
-  "manifest": "https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json"
+  "manifest": "https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json",
   "download": "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.1.4-beta/simple-weather-night-city.zip"
 }
