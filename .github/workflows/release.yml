@@ -3,6 +3,8 @@ name: Build and publish Foundry module
 on:
   push:
     branches: [main]
+    paths:
+      - 'night-city-source.zip'
   workflow_dispatch:
 
 permissions:
@@ -19,13 +21,56 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Extract authoritative source ZIP into clean build directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f night-city-source.zip
+          python3 - <<'PYEXTRACT'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          src = Path('night-city-source.zip')
+          dest = Path('build-source')
+          dest.mkdir()
+          with ZipFile(src) as archive:
+              if archive.testzip() is not None:
+                  raise RuntimeError('Source ZIP integrity failure')
+              for item in archive.infolist():
+                  name = item.filename
+                  path = PurePosixPath(name)
+                  if path.is_absolute() or '..' in path.parts or '\\' in name or not path.parts or (item.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise RuntimeError(f'Unsafe ZIP entry: {name}')
+                  target = dest.joinpath(*path.parts)
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with archive.open(item) as source, target.open('wb') as output:
+                          import shutil
+                          shutil.copyfileobj(source, output)
+          for required in ('module.json', 'scripts/index.js', 'tools/package_module.py', 'tools/restore_sounds.py'):
+              if not (dest / required).is_file():
+                  raise RuntimeError(f'Missing source file: {required}')
+          PYEXTRACT
+
+      - name: Verify runtime corrections are present in packaged entrypoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCHECK'
+          from pathlib import Path
+          text = Path('build-source/scripts/index.js').read_text()
+          assert 'static outputWeatherToChat' in text, 'Missing chat compatibility fix'
+          assert 'date.display?.weekday' in text, 'Missing calendar weekday fix'
+          assert 'date.weekdays[this._currentWeather.date.dayOfTheWeek]' not in text, 'Legacy crash remains'
+          PYCHECK
+
       - name: Restore upstream Simple Weather sound assets
+        working-directory: build-source
         run: python3 tools/restore_sounds.py
 
-      - name: Validate module and build ZIP
-        run: python3 tools/package_module.py
-
       - name: Validate JavaScript syntax
+        working-directory: build-source
         shell: bash
         run: |
           set -euo pipefail
@@ -33,13 +78,40 @@ jobs:
             node --check "$file"
           done < <(find scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
 
-      - name: Upload build artifact
+      - name: Run source tests
+        working-directory: build-source
+        run: node --test tests/*.test.mjs
+
+      - name: Package authoritative source
+        working-directory: build-source
+        run: python3 tools/package_module.py
+
+      - name: Verify actual release ZIP and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYVERIFY'
+          import json, zipfile
+          from pathlib import Path
+          archive = Path('build-source/dist/simple-weather-night-city.zip')
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              packaged = z.read('scripts/index.js').decode()
+              source = Path('build-source/scripts/index.js').read_text()
+              assert packaged == source, 'Release entrypoint differs from source ZIP'
+              assert 'static outputWeatherToChat' in packaged
+              assert 'date.display?.weekday' in packaged
+              manifest = json.loads(z.read('module.json'))
+              assert manifest == json.loads(Path('build-source/module.json').read_text())
+          PYVERIFY
+
+      - name: Upload validated release assets
         uses: actions/upload-artifact@v4
         with:
           name: simple-weather-night-city-build
           path: |
-            dist/simple-weather-night-city.zip
-            module.json
+            build-source/dist/simple-weather-night-city.zip
+            build-source/module.json
           if-no-files-found: error
 
   publish:
@@ -58,7 +130,7 @@ jobs:
           name: simple-weather-night-city-build
           path: release-files
 
-      - name: Publish versioned release
+      - name: Publish versioned release and synchronize stable manifest
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -66,7 +138,7 @@ jobs:
           set -euo pipefail
           VERSION=$(python3 -c 'import json; print(json.load(open("release-files/module.json"))["version"])')
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            echo "ERROR: Release $VERSION already exists. Bump module.json version first."
+            echo "ERROR: Release $VERSION already exists. Bump source ZIP module.json version first."
             exit 1
           fi
           gh release create "$VERSION" \
@@ -74,5 +146,15 @@ jobs:
             release-files/module.json \
             --target "$GITHUB_SHA" \
             --title "Night City Weather $VERSION" \
-            --notes "Install or update using the stable manifest URL in the repository README. Test in CPR-Test before enabling in the campaign world." \
+            --notes "Test in CPR-Test before enabling in the campaign world." \
             --latest
+          # Update the stable manifest only after the release has been published.
+          # GITHUB_TOKEN commits do not retrigger this push workflow.
+          cp release-files/module.json module.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add module.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync stable manifest for $VERSION [skip ci]"
+            git push origin HEAD:main
+          fi
