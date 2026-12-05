@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-05 (v0.3.1)**  
+**Updated: 2026-12-05 (v0.3.3)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -23,7 +23,7 @@ Build a **genuine fork of Simple Weather v1.20.2** for Cyberpunk RED in **Foundr
 - Disable Strange Weather and duration dropdowns unless Current Conditions is set to Strange Weather; enable immediately when selected.
 - Strange events persist for their RAW duration and may overlap with separately generated daily conditions and other ongoing strange events. Do not suppress a normal daily roll merely because an event remains active.
 - Track events by in-game date/time rather than by number of calendar advances. Support jumping over dates and backtracking; sub-day events require accurate time handling.
-- No automatic actor damage or automatic application of conditions. From v0.3.1 the GM applies weather conditions manually (section 18); their skill penalties then apply automatically. Chat may show concise GM mechanical reminders and DLC references; do not reproduce protected DLC prose.
+- No automatic actor damage or automatic application of conditions. The GM applies weather conditions manually (sections 18-20); their skill penalties then apply automatically. Chat may show concise GM mechanical reminders and DLC references; do not reproduce protected DLC prose.
 
 ## 3. Calendar, history and user workflow
 
@@ -33,7 +33,7 @@ The same Foundry world hosts **two weekly gaming groups**. The GM frequently jum
 - Persist weather and ongoing strange events across Foundry restarts and across calendar jumps.
 - Separate **Pause Generation** (no new rolls, saved dates may restore) from **Freeze Display** (display and FX remain unchanged while dates move).
 - Keep manual regeneration and manual overrides. Avoid data loss and migrate existing records from the previous `simple-weather-night-city` beta settings (`records` and/or `nightCityRecords`) without silently overwriting newer entries.
-- Automatically post a Celsius-first chat announcement **only when a new date is generated**; never repost merely for revisiting an existing date. Manual changes may be posted via explicit Post to Chat.
+- Automatically post a Celsius-first chat announcement when a new date is generated, on Regenerate, and (from v0.3.3) on Apply Night City Weather; never repost merely for revisiting an existing date.
 - Handle rapid date changes and multiple calendar hooks without duplicate rolls, lost latest-date updates, or duplicate chat posts.
 - Preserve original player-facing functionality and settings wherever practical.
 
@@ -199,19 +199,32 @@ A release is suitable for the **live campaign** only after:
 - **Presets:** all ten exported macros are stored in `reference/fx-macros/` and tests require the presets to match them exactly (only Blood Rain cloud speed 0.5 differs, s.15). No macro was supplied for Light Rain (Light Rain/Sleet minus hail) or Acid Rain (Blood Rain tinted #70d75a); both are marked DERIVED. Clear, Flooding, Blackout, Cold Snap and Heat Wave remove all module effects.
 - **Strange events:** stamped with start/end in-game timestamps when generated or applied; legacy records start at 00:00 of their date. Visuals and the "Active:" list follow the event window, so a 30-minute Ash Storm ends 30 minutes later. Ongoing events overlap the daily weather.
 - **Calendar:** one `updateWorldTime` path using `timestampToDate` (full date incl. weekday). Startup no longer rolls from saved state, so reloading Foundry does not reroll or repost today.
-- **Chat:** single original path (public/GM-only whisper, optional date header), Celsius-first; automatic only for a newly generated date or explicit Regenerate; Manual Apply never posts.
+- **Chat:** single original path (public/GM-only whisper, optional date header), Celsius-first; automatic for a newly generated date, explicit Regenerate and (from v0.3.3) Manual Apply.
 - **Manual Apply** writes the current date's record (replacing it). Season selector Sync follows the calendar month; a fixed season changes which table is rolled.
 - **Removed:** forecasts (code, settings, UI), climate/humidity/biome bar, hex-cell custom chat messages, and `runWeather()` (warns).
 - **Build integrity:** `tools/build.mjs` (esbuild 0.28.1) stamps `scripts/index.js` with a SHA-256 of `src/`, `module.json` and `tsconfig.json`; tests fail on mismatch, and GitHub Actions rebuilds from `src/` and requires a byte-identical bundle.
 - **Test harness:** `tests/harness/foundryMock.mjs` simulates Foundry 12 settings/hooks/scenes, Simple Calendar 2.4.18 and FXMaster 7.5.2's flag hooks, and runs the real bundle. It reproduces the v0.2.7 FX failures with the v0.2.7 bundle and passes with v0.3.0. **Simulation only:** it does not prove rendering, PIXI, the Simple Calendar UI or real FXMaster drawing; CPR-Test verification is still required.
 
-## 18. v0.3.1 weather conditions (2026-12-05)
-- **Form:** Cyberpunk RED `criticalInjury` items in a new compendium, **Night City Weather Conditions** (`weather-conditions`, Item, CPR only), modelled on the core Critical Injury exports. Plus **Night City Weather Tables** (`weather-tables`): Blood Rain and Lightning Strikes, each 1d6 covering every face.
-- **No settings.** The GM-requested rule: conditions add **no world or client settings**. Nothing is applied automatically; the GM decides who is affected.
-- **Use:** drop an item on a token or actor sheet; its status icon shows on the token; clicking that icon in the Token HUD removes the item (clicking an inactive Night City icon adds it). One copy per actor. A GM-only chat prompt (description with inline rolls and links) posts when added.
-- **Pneuma Combat Tools compatibility:** the HUD toggle uses hooks only (preCreateActiveEffect / updateActiveEffect), never wraps Actor#toggleStatusEffect, because Pneuma wraps it with libWrapper and disables matching effects. On Fire comes from Pneuma (Mild/Strong/Deadly); the Radioactive Windstorm prompt refers to it.
-- **Penalties (REF and DEX skill checks only, via CPR skill bonus keys, always on):** Light Rain/Sleet -1, Heavy Rain/Sleet -2, Blood Rain -1, Ash Storm -2, Dust Storm -2, Inversion Smog -4, Deadly Thunderstorm -2, Cold Snap -2. Prompt-only: Acid Rain, Radioactive Windstorm, Heat Wave, Hot, Cold (Exposure prompt), Flooding, Blackout (reminders).
-- **Armor penalty finding (CPR v0.92.4 source):** an equipped armor's penalty is already applied as a roll-time modifier ("Armor Penalty (REF)") to REF/DEX stat rolls, REF/DEX skill rolls and attacks, but never to MOVE (walk/run use the raw stat) and never as an ActiveEffect. Items added: **Armor Penalty: MOVE -1 / -2 / -4** (MOVE only, to avoid double-counting) and **Armor Penalty Increase +1 / +2** (REF, DEX, MOVE; Hot / Heat Wave).
-- **Verified ids:** Flashbang `core_ammo.e8gDMbdK1oPKwhqW`, Foreign Object `core_critical-injuries-body.xTQ2T50UGNY8DrHl`, Vial of Poison `core_gear.gaGUmTGViuxZ4mqR`, Vial of Biotoxin `core_gear.tr7G2kdlPBTvyTON`, Damaged Eye `core_critical-injuries-head.qoegLCfpEOQifeZq`, Damaged Ear `core_critical-injuries-head.qRkCxq0KTuBnw2wj`, Anti-Smog Mask `core_gear.LTxStSIeRegbtZpd`, Radiation Suit `core_gear.88mkKO3YUWfSOGoD`, Nasal Filters `core_cyberware.1vcWKBzXQuBkJ3Dl`, NCW DLC umbrellas and linings.
-- **Build:** pack sources live in `packs/_source/` (generated by `tools/build_pack_sources.mjs`, checked by tests). GitHub Actions compiles them with `@foundryvtt/foundryvtt-cli@1`, reads them back and compares, and the release ZIP must contain both compiled packs and no `_source`. Compilation could not be run in the assistant sandbox (npm blocked); the first Actions run is its first real test.
-- **Verification:** CPR v0.92.4's own CPRMod code against every condition and every skill of three exported characters (4,020 checks, 0 mismatches); simulated HUD toggle with core and Pneuma-like behaviour, token drop, duplicates, GM prompt. Not yet tested in Foundry.
+### 18. v0.3.1 weather conditions (2026-12-05)
+- **Form:** Cyberpunk RED `criticalInjury` items in the compendium **Night City Weather Conditions** (`weather-conditions`, Item, CPR only), modelled on the core Critical Injury exports, plus **Night City Weather Tables** (`weather-tables`): Blood Rain and Lightning Strikes, each 1d6 covering every face.
+- **No settings.** Conditions add no world or client settings. Nothing is applied automatically; the GM decides who is affected.
+- **Use:** drop an item on a token or actor sheet; one copy per actor; a GM-only chat prompt posts when one is added. Remove from the Token HUD (section 20) or the sheet's Critical Injuries list.
+- **Penalties (REF and DEX skill checks, CPR skill bonus keys, always on):** Light Rain/Sleet -1, Heavy Rain/Sleet -2, Blood Rain -1, Ash Storm -2, Dust Storm -2, Inversion Smog -4, Deadly Thunderstorm -2, Cold Snap -2. Prompt only: Acid Rain, Radioactive Windstorm (On Fire from Pneuma Combat Tools), Heat Wave, Hot, Cold (Exposure). Reminders: Flooding, Blackout.
+- **Armor penalty (CPR v0.92.4 source):** equipped armor's penalty is already a roll-time modifier on REF/DEX stat, skill and attack rolls, but never applied to MOVE and never an ActiveEffect. Items: **Armor Penalty: MOVE -1 / -2 / -4** (MOVE only) and **Armor Penalty Increase +1 / +2** (REF, DEX, MOVE; Hot / Heat Wave).
+- **Verified ids:** Flashbang core_ammo.e8gDMbdK1oPKwhqW, Foreign Object core_critical-injuries-body.xTQ2T50UGNY8DrHl, Vial of Poison core_gear.gaGUmTGViuxZ4mqR, Vial of Biotoxin core_gear.tr7G2kdlPBTvyTON, Damaged Eye core_critical-injuries-head.qoegLCfpEOQifeZq, Damaged Ear core_critical-injuries-head.qRkCxq0KTuBnw2wj, Anti-Smog Mask core_gear.LTxStSIeRegbtZpd, Radiation Suit core_gear.88mkKO3YUWfSOGoD, Nasal Filters core_cyberware.1vcWKBzXQuBkJ3Dl, NCW DLC umbrellas and linings.
+- **CPR-Test (v0.3.1):** compendiums empty (the repository's old workflow never compiled packs); no prompts with weather posts. Fixed in v0.3.2.
+
+### 19. v0.3.2 corrections (2026-12-05)
+- **Compendiums fill themselves** at GM load (`src/conditions/packSeeder.ts`): fixed `_id`s (keepId), a content hash in `flags.simple-weather-night-city.hash` decides what is stale, unknown documents are removed, locked packs are unlocked for the write and relocked. No release.yml change required.
+- **Weather prompts:** every weather post is followed by a GM-only message with the rules for the day's condition, its temperature band (Hot/Cold unless Heat Wave/Cold Snap covers it) and other running strange events (marked ongoing), each with a draggable `@UUID` link. Clear/Overcast with nothing running: no prompt.
+- **CPR-Test (v0.3.2), GM report:** compendiums filled (20 items, 2 tables); weather reminder posted; Inversion Smog −4 applied to Handgun; Blood Rain d6 roll and table link worked; Armor Penalty: MOVE −2 lowered MOVE. **Failed:** the condition did not appear in the Token HUD (Pneuma Combat Tools' grouped status tray). Also requested: DVs and one-click check requests in prompts, Manual Apply posting to chat, and a way to end a strange event early.
+- **Publishing note:** a second upload during a run made the publish job's manifest push fail (non-fast-forward) after the release itself was created; the root module.json was then synced by hand.
+
+### 20. v0.3.3 corrections (2026-12-05)
+- **Token HUD (cause found in Pneuma Combat Tools 1.0.6 source):** Pneuma's grouped status tray removes every status it doesn't know (`groupStatusHUD`: statuses missing from its configured list are deleted from the tray). The conditions are therefore **no longer registered in CONFIG.statusEffects**; instead the module adds its own **Night City Weather** group to the tray after all other HUD handlers (queued), using Pneuma's group styling when present and the core tray otherwise. Clicking an icon adds or removes the condition item directly (no core or Pneuma toggle involved); active state comes from the actor's items. The item's effect keeps its `swnc-` status, so the token still shows the icon. Pneuma's settings are not modified.
+- **Check requests:** Blood Rain (biotoxin, **DV15**), Ash Storm and Inversion Smog (poison, DV13) and the Lightning Strikes close strike (flashbang, DV15) carry **Request DV## Resist Torture/Drugs** buttons in GM prompts and in drawn table results (never in item descriptions). The button (GM only) posts a public card; each player clicks **Roll Resist Torture/Drugs** to roll their controlled token's (or assigned) character through Cyberpunk RED's own roll dialog and roll card, followed by a result line "total vs DV: Success/Failure". Success means beating the DV (total > DV), as in Pneuma Combat Tools. Damage is never applied automatically.
+- **Manual Apply** (Apply Night City Weather) now posts the weather and the GM reminder like newly rolled weather.
+- **End event early:** GM-only **X** on each "Active:" line sets that event's end to the current in-game time (`endedEarly: true`); the record and history are kept, effects and the Active line clear, and times before the new end still show it.
+- **Module API** (`game.modules.get('simple-weather-night-city').api`): `requestCheck(id)`, `rollCheck(id)`, `toggleCondition(actor, key)`, `hudEntries(actor)`, `endStrangeEvent(dateKey)`, plus `regenerate()`.
+- **Workflow:** the publish step rebases onto main and retries the manifest push (only effective once the repository's workflow file is replaced with this release.yml).
+- **Verification:** 77 automated tests, including the 0.3.2 source rebuilt byte-identical to the published build (source hash 2e845aeb…) before these changes. **Not yet tested in Foundry:** the HUD group inside Pneuma's tray, CPR's roll dialog/card from the check button, and chat button rendering.
