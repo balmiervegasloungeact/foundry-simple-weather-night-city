@@ -1,4 +1,4 @@
-name: Build and publish Foundry module
+name: Build and publish Night City Weather from one ZIP
 
 on:
   push:
@@ -48,10 +48,21 @@ jobs:
                       with archive.open(item) as source, target.open('wb') as output:
                           import shutil
                           shutil.copyfileobj(source, output)
-          for required in ('module.json', 'scripts/index.js', 'tools/package_module.py', 'tools/restore_sounds.py'):
+          for required in ('module.json', 'scripts/index.js', 'tsconfig.json', 'src/main.ts', 'tools/build.mjs', 'tools/package_module.py', 'tools/restore_sounds.py'):
               if not (dest / required).is_file():
                   raise RuntimeError(f'Missing source file: {required}')
           PYEXTRACT
+
+      - name: Rebuild scripts/index.js from src and require an identical result
+        working-directory: build-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/index.js /tmp/index.shipped.js
+          npm install --no-save --no-package-lock esbuild@0.28.1
+          ESBUILD=node_modules/.bin/esbuild node tools/build.mjs
+          cmp scripts/index.js /tmp/index.shipped.js || { echo 'ERROR: scripts/index.js does not match src/. Rebuild with tools/build.mjs.'; exit 1; }
+          rm -rf node_modules
 
       - name: Verify runtime corrections are present in packaged entrypoint
         shell: bash
@@ -84,7 +95,7 @@ jobs:
 
       - name: Run source tests
         working-directory: build-source
-        run: node --test tests/*.test.mjs
+        run: node --test tests/*.test.mjs   # unit, preset-fidelity, source-parity, packaging and simulated-Foundry integration tests
 
       - name: Package authoritative source
         working-directory: build-source
@@ -105,6 +116,7 @@ jobs:
               assert packaged == source, 'Release entrypoint differs from source ZIP'
               assert 'static outputWeatherToChat' in packaged
               assert 'date.display?.weekday' in packaged
+              assert sum(n.startswith('icons/conditions/') for n in z.namelist()) >= 17, 'condition icons missing'
               manifest = json.loads(z.read('module.json'))
               assert manifest == json.loads(Path('build-source/module.json').read_text())
           PYVERIFY
@@ -162,5 +174,11 @@ jobs:
           git add module.json PROJECT_CONTRACT.md
           if ! git diff --cached --quiet; then
             git commit -m "Sync stable manifest for $VERSION [skip ci]"
-            git push origin HEAD:main
+            # main may have moved during the run (e.g. a second upload): rebase onto it and retry
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              git fetch origin main
+              git rebase origin/main
+              if [ "$attempt" = 3 ]; then echo 'ERROR: could not push the synced manifest'; exit 1; fi
+            done
           fi
