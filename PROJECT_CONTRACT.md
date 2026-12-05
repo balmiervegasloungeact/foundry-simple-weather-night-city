@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-05 (v0.3.5)**  
+**Updated: 2026-12-05 (v0.3.6)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -237,3 +237,11 @@ A release is suitable for the **live campaign** only after:
 - **Geiger counter sound** is not shipped in the source or release ZIP (the GM reported the source ZIP was too large for GitHub with it). It is read from **`Data/assets/simple-weather-nc/geigercounter.mp3`**, outside the module folder so module updates never remove it; the GM uploads it once with Foundry's file browser. Without the file, only that accent track is silent. The upstream Simple Weather `.ogg` files are still restored into the release by GitHub Actions.
 - **Playlist:** ours is renamed **Simple Weather: NC Edition**; duplicate playlists created by earlier builds of this module (flagged with its id) are deleted, keeping one. The upstream module's own "Simple Weather" playlist is never touched.
 - **Verification:** 88 automated tests (simulated Foundry). Not yet tested in Foundry: the shimmer filter on a real scene, and the Geiger track loading from `assets/`.
+
+#### 23. v0.3.6 (2026-12-05)
+- **CPR-Test (v0.3.5), GM report:** heat shimmer passed; Strange Weather scheduling passed (no sound); poison damage applied; flashbang injuries applied. **Failed:** every track started at volume 0 (Light Rain, Acid Rain, Radioactive Windstorm; fixed by hand); lightning apply threw `damageReductionRole` (CPR `_applyDamage` needs options the module didn't pass); console `PlaylistSound#_createSound until after game audio is unlocked`; the GM's pending-event text overlapped the chat/regenerate icons. The "message channel closed" console error comes from a browser extension, not Foundry.
+- **Audio:** playlist changes wait until the browser has unlocked audio (first click), then apply; tracks are created and started with `fade: 0`; a missing or near-zero Volume setting counts as the default 30 instead of scaling every track to silence. Each change logs the tracks and volumes to the console; `game.modules.get('simple-weather-night-city').api.soundReport()` lists them.
+- **One card per check (GM request):** the public card holds the DV and failure text, a **Roll** button for players (each player rolls their own character through CPR's roll dialog; repeatable for any number of characters; a re-roll replaces that character's row until damage is applied), every result (total vs DV, d10 shown), and per failed row the GM-only **Roll damage** button, the rolled damage with dice, **Apply to <character>** and **Apply to selected** (repeatable), and **Undo** per application (HP restored, ablation restored). Flashbang rows: **Apply Damaged Eye + Damaged Ear** with Undo (removes the created items). Players send results to the active GM over the module socket (`module.json` `socket: true`); only the GM writes the card. Card state lives in `flags.simple-weather-night-city.card`.
+- **Lightning:** the close-strike button posts a damage card (apply to selected, undo). Body damage no longer calls CPR `_applyDamage`: the highest equipped body SP (`_getArmorValue('sp','body')`) stops that much; if any gets through, body armor ablates by 1 (`_ablateArmor('body', 1)`); undo reverses both.
+- **Window:** the pending Strange Weather detail moves to its own GM-only line under the description ("Upcoming: Dust Storm at 16:00 (30 minutes)"); the description keeps clear of the chat/regenerate icons.
+- **Verification:** 89 automated tests (simulated Foundry, including a socket round trip and the locked-audio case). Not yet tested in Foundry.
