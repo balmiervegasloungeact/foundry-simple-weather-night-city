@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-05 (v0.3.6)**  
+**Updated: 2026-12-05 (v0.3.7)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -245,3 +245,11 @@ A release is suitable for the **live campaign** only after:
 - **Lightning:** the close-strike button posts a damage card (apply to selected, undo). Body damage no longer calls CPR `_applyDamage`: the highest equipped body SP (`_getArmorValue('sp','body')`) stops that much; if any gets through, body armor ablates by 1 (`_ablateArmor('body', 1)`); undo reverses both.
 - **Window:** the pending Strange Weather detail moves to its own GM-only line under the description ("Upcoming: Dust Storm at 16:00 (30 minutes)"); the description keeps clear of the chat/regenerate icons.
 - **Verification:** 89 automated tests (simulated Foundry, including a socket round trip and the locked-audio case). Not yet tested in Foundry.
+
+#### 24. v0.3.7 (2026-12-05)
+- **CPR-Test (v0.3.6), GM report:** check card, lightning damage/undo and the upcoming-event line passed. Audio was silent because the client Volume setting was 1 (the old 0.5 default, rounded by Foundry); setting it to 30 fixed it. The startup migration now also moves 1 to 30.
+- **Attached mode** (setting "Attach to Simple Calendar"): the weather window is no longer a Simple Calendar side panel. It is its own element, fixed directly **below** the Simple Calendar window (`#fsc-if`), same left edge and width, following it when moved, resized, switched between compact/full, or closed (hidden while closed). Shown by default; Simple Calendar's weather button still toggles it.
+- **Look:** Simple Calendar 2.4.18 **Dark** theme colours (app #0D1A22, header #162B39, section #1A3344, inputs #495057, accent #E1B438, primary #275982), applied always.
+- **Pause updates** moved from the manual bar to a GM footer at the bottom of the window.
+- **Compact strip:** a toolbar button (everyone) collapses the window to one line like Simple Calendar's compact view: condition icon, temperature and condition (pending Strange Weather shows only "Strange Weather"), plus active events. Double-click expands it. Per client (stored in the client display options; no new setting). Unattached, a grip drags it.
+- **Verification:** 92 automated tests (simulated Foundry, including attached positioning with stand-in elements). Not yet tested in Foundry: real layout, Simple Calendar dragging/resizing, theme appearance.
