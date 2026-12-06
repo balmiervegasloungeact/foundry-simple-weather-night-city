@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-05 (v0.3.7)**  
+**Updated: 2026-12-06 (v0.3.8)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -253,3 +253,11 @@ A release is suitable for the **live campaign** only after:
 - **Pause updates** moved from the manual bar to a GM footer at the bottom of the window.
 - **Compact strip:** a toolbar button (everyone) collapses the window to one line like Simple Calendar's compact view: condition icon, temperature and condition (pending Strange Weather shows only "Strange Weather"), plus active events. Double-click expands it. Per client (stored in the client display options; no new setting). Unattached, a grip drags it.
 - **Verification:** 92 automated tests (simulated Foundry, including attached positioning with stand-in elements). Not yet tested in Foundry: real layout, Simple Calendar dragging/resizing, theme appearance.
+
+#### 25. v0.3.8 (2026-12-06)
+- **CPR-Test (v0.3.7), GM report:** attached position, theme/footer and compact strip passed.
+- **Setting labels:** the two Night City world settings showed as "swr.Night City: ..." because every label went through the translation helper (which prefixes `swr.`). Plain-text labels are now shown as written: **Freeze displayed weather** and **Overcast fog effect**. Both are still in use (Freeze: date changes don't change weather or FX; Overcast fog: the GM's Overcast preset).
+- **Condition names:** items, effects, Token HUD entries, chat prompts and reminders use the condition name alone ("Deadly Thunderstorm", not "Night City: Deadly Thunderstorm"). Item and table ids are unchanged; the compendium re-seeds itself (content hash changed). Copies already on actors (world actors and unlinked tokens in every scene) are renamed once by the active GM at load, effects included.
+- **Compact default:** a client that has never chosen starts compact if it's a player and expanded if it's the GM (decided at ready; `game.user` isn't available during init). Choices are still remembered per client.
+- **Cross-client display plan (no code):** Simple Calendar's open-on-load / open-compact / remember-position settings are client settings shown in Configure Settings, so the GM can lock them for every player with the **Force Client Settings** module (already installed); this module's attach/display settings are world settings. SmallTime's visibility is per scene (Scene Config) with a world default, and is pinned above the Players list by default.
+- **Verification:** 96 automated tests.
