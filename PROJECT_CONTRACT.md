@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-06 (v0.3.8)**  
+**Updated: 2026-12-06 (v0.3.10)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -261,3 +261,15 @@ A release is suitable for the **live campaign** only after:
 - **Compact default:** a client that has never chosen starts compact if it's a player and expanded if it's the GM (decided at ready; `game.user` isn't available during init). Choices are still remembered per client.
 - **Cross-client display plan (no code):** Simple Calendar's open-on-load / open-compact / remember-position settings are client settings shown in Configure Settings, so the GM can lock them for every player with the **Force Client Settings** module (already installed); this module's attach/display settings are world settings. SmallTime's visibility is per scene (Scene Config) with a world default, and is pinned above the Players list by default.
 - **Verification:** 96 automated tests.
+
+#### 26. v0.3.9 (2026-12-06)
+- **CPR-Test (v0.3.8), GM report:** condition rename, forced player compact view and close/reopen passed. Player compact calendar opened mid-screen.
+- **Start position:** when a client first renders Simple Calendar in compact view each login (attached mode), the module places it in the bottom-right of the play area: right edge 10 px left of the sidebar, bottom edge 10 px above the weather strip. Users can drag it afterwards. If the client has Simple Calendar's "Remember compact position" on, the module places it only once ever (`displayOptions.compactPlaced`) and then leaves the remembered position alone.
+- **Light Rain/Sleet hail:** hail particles only at 4 °C or colder (`HAIL_MAX_CELSIUS`); warmer Light Rain/Sleet days use the Light Rain preset (clouds and rain, same sound). Heavy Rain/Sleet is unchanged.
+- **Verification:** 98 automated tests. Not yet tested in Foundry: the start position on real screens and sidebar states.
+
+#### 27. v0.3.10 (2026-12-06)
+- **Heavy Rain/Sleet hail/snow:** same 4 °C rule as Light Rain/Sleet: above 4 °C the derived preset *Heavy Rain/Sleet (warm)* is shown (the GM's macro without its hail and snowstorm layers: clouds, rain, fog filter; HeavyRain sound).
+- **Heavy Rain/Sleet FX not appearing on Manual Apply (GM report):** the manual path was re-tested in simulation (winter table, face 5, Apply) and writes all FX keys; no code fault found. A console diagnostic was added: `game.modules.get('simple-weather-night-city').api.fxReport()` lists the wanted conditions/keys and the keys actually on the scene. Heavy Rain/Sleet exists only in the Winter table (select Winter in the season bar).
+- **Window layout (GM design):** top to bottom: toolbar (compact/season/manual/FX buttons), season selection, manual selectors, Apply Night City Weather, current weather display, Pause updates.
+- **Verification:** 101 automated tests. Not yet tested in Foundry.
