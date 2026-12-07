@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-06 (v0.3.10)**  
+**Updated: 2026-12-07 (v0.3.11)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -273,3 +273,9 @@ A release is suitable for the **live campaign** only after:
 - **Heavy Rain/Sleet FX not appearing on Manual Apply (GM report):** the manual path was re-tested in simulation (winter table, face 5, Apply) and writes all FX keys; no code fault found. A console diagnostic was added: `game.modules.get('simple-weather-night-city').api.fxReport()` lists the wanted conditions/keys and the keys actually on the scene. Heavy Rain/Sleet exists only in the Winter table (select Winter in the season bar).
 - **Window layout (GM design):** top to bottom: toolbar (compact/season/manual/FX buttons), season selection, manual selectors, Apply Night City Weather, current weather display, Pause updates.
 - **Verification:** 101 automated tests. Not yet tested in Foundry.
+
+##### 28. v0.3.11 (2026-12-07)
+- **CPR-Test (v0.3.9-0.3.10), GM report:** window layout, cold/warm Heavy Rain/Sleet, cold Light Rain/Sleet hail, player login position, single NC Edition playlist and Geiger counter passed. The v0.3.10 "Heavy Rain/Sleet FX missing" report was the FX toggle being off (fxActive false), not a fault.
+- **FX (GM macros, reference/fx-macros/heavy-rain.json and light-rain.json):** Heavy Rain/Sleet above 4 °C uses the Heavy Rain particles (rain only) and keeps the sleet preset's fog filter. Light Rain (and Light Rain/Sleet above 4 °C) uses the GM's Light Rain macro; its cloud speed 0.3 is raised to 0.5 by the minimum cloud speed rule (v0.3.4). Other presets unchanged.
+- **Compact GM reminders:** no "Night City Weather: GM reminders" header; each condition is a block with a small bold underlined heading, the draggable item link and penalty on one line ("-2 REF/DEX checks"), brief rules and the roll/request buttons. Rulebook page references and protective-gear/mitigation notes are removed from reminders, the condition-added prompt, roll-table results and check cards (CHECKS notes empty). Item descriptions keep the full reference text.
+- **Verification:** 104 automated tests. Not yet tested in Foundry: reminder appearance in chat.
