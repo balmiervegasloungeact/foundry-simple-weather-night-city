@@ -1,19 +1,18 @@
-
-
+// styles are shipped pre-built in styles/simple-weather.css (see module.json)
 
 import { ModuleSettings, ModuleSettingKeys, } from '@/settings/ModuleSettings';
 import { VersionUtils } from '@/utils/versionUtils';
 import { isClientGM } from '@/utils/game';
-import { allowSeasonSync, Climate, HexFlowerCell, Humidity, initializeLocalizedText as initializeLocalizedClimateText } from '@/weather/climateData';
-import { initializeLocalizedText as initializeLocalizedWeatherText } from '@/weather/weatherMap';
+import { allowSeasonSync, initializeLocalizedText as initializeLocalizedClimateText } from '@/weather/climateData';
 import { updateWeatherApplication, weatherApplication, WeatherApplication } from '@/applications/WeatherApplication';
 import { updateWeatherEffects, weatherEffects, WeatherEffects } from '@/weather/WeatherEffects';
 import { KeyBindings } from '@/settings/KeyBindings';
 import moduleJson from '@module';
 import { SceneSettingKeys, SceneSettings, } from '@/settings/SceneSettings';
 import { initSounds } from '@/utils/playlist';
-import { migrateData } from '@/utils/migration';
-import { WeatherData } from './weather/WeatherData';
+import { mergeLegacyRecords } from '@/weather/nightCityEvents.mjs';
+import { registerConditions, renameLegacyConditions, cardAction, requestCheck, rollCheck, toggleCondition, hudEntries, rollTable, rollDamage, applyDamage, undoDamage, applyInjuries } from '@/conditions/conditions';
+import { DEFAULT_MASTER_VOLUME, soundReport } from '@/utils/playlist';
 
 // track which modules we have
 export let simpleCalendarInstalled = false;
@@ -43,21 +42,16 @@ const SC_PREFERRED_VERSION = '2.4.18';
 
 // note: for the logs to actually work, you have to activate it in the UI under the config for the developer mode module
 Hooks.once('devModeReady', async (api: DevModeApi | undefined) => {
-  if (typeof api?.registerPackageDebugFlag === 'function') api.registerPackageDebugFlag(moduleJson.id, 'boolean');
+  if (typeof api?.registerPackageDebugFlag === 'function')
+    api.registerPackageDebugFlag(moduleJson.id, 'boolean');
 });
 
 Hooks.once('init', async () => {
-  // Load Quench test in development environment
-  if (false) {
-    console.info('Night City Weather: development build');
-  }
-
   // initialize settings first, so other things can use them
   ModuleSettings.registerSettings();
-  game.settings.register(moduleJson.id, 'nightCityRecords', {scope:'world',config:false,type:Object,default:{}});
-  game.settings.register(moduleJson.id, 'records', {scope:'world',config:false,type:Object,default:{}});
-  game.settings.register(moduleJson.id, 'nightCityFreeze', {scope:'world',config:true,type:Boolean,default:false,name:'Freeze displayed Night City weather'});
 
+  // Night City weather conditions (Cyberpunk RED Critical Injury items; no settings)
+  registerConditions();
 
   updateWeatherEffects(new WeatherEffects());  // has to go first so we can activate any existing FX
 
@@ -70,12 +64,29 @@ Hooks.once('init', async () => {
   const module = game.modules.get(moduleJson.id);
   if (module) {
     module.api = {
-      runWeather: function(climate: Climate, humidity: Humidity, hexFlowerCell: HexFlowerCell): void { 
-        // validate because input coming from outside
-        if (!WeatherData.validateWeatherParameters(climate, humidity, hexFlowerCell))
-          throw new Error('Invalid parameters in runWeather()');
+      runWeather: function(): void { 
+        weatherApplication.setSpecificWeather(); 
+      },
 
-        weatherApplication.setSpecificWeather(climate, humidity, hexFlowerCell); 
+      regenerate: function(): Promise<void> {
+        return weatherApplication.regenerateWeather();
+      },
+
+      // Night City conditions (macro-friendly; also used by the code-level tests)
+      requestCheck,
+      rollCheck,
+      toggleCondition,
+      hudEntries,
+      rollTable,
+      rollDamage,
+      applyDamage,
+      undoDamage,
+      applyInjuries,
+      soundReport,
+      fxReport: () => weatherEffects.report(),
+      renameLegacyConditions,
+      endStrangeEvent: function(key: string): Promise<void> {
+        return weatherApplication.endStrangeEvent(key);
       },
 
       debugOutput: function(): void {
@@ -88,24 +99,35 @@ Hooks.once('init', async () => {
 Hooks.once('ready', async () => {
   checkDependencies();
 
-  // do any data migration - not in init because isClientGM() won't be set
-  // Upstream migration assumes old Simple Weather settings and forecasts. This is a new isolated module.
-  // Skip legacy migrations; Night City record migration is handled below.
-
-  if (isClientGM()) {
-    const old = game.settings.get(moduleJson.id,'records') as Record<string,any>;
-    const existing = game.settings.get(moduleJson.id,'nightCityRecords') as Record<string,any>;
-    if (old && Object.keys(old).length) {
-      const merged = {...old,...existing};
-      if (Object.keys(merged).length > Object.keys(existing).length)
-        await game.settings.set(moduleJson.id,'nightCityRecords',merged);
-    }
+  // v0.3.12: one-time volume repair, once per client. The old default (0.5, rounded by Foundry to 1) left the weather
+  //    practically silent; earlier builds repeated this at every load, which also undid a deliberate 0 or 1.
+  const displayOptions: any = ModuleSettings.get(ModuleSettingKeys.displayOptions) ?? {};
+  if (!displayOptions.volumeFixed) {
+    const volume = Number(ModuleSettings.get(ModuleSettingKeys.soundVolume));
+    if (!(volume > 1))
+      await ModuleSettings.set(ModuleSettingKeys.soundVolume, DEFAULT_MASTER_VOLUME);
+    await ModuleSettings.set(ModuleSettingKeys.displayOptions, { ...displayOptions, volumeFixed: true });
   }
 
+  // v0.3.12: world data migrations run once per module version (recorded in previousVersion), on the active GM
+  if (isClientGM() && (!(game.users as any)?.activeGM || (game.users as any).activeGM.id === game.user?.id)) {
+    if (ModuleSettings.get(ModuleSettingKeys.previousVersion) !== moduleJson.version) {
+      // Night City: migrate v0.1.x prototype records without overwriting newer entries
+      const { merged, added } = mergeLegacyRecords(ModuleSettings.get(ModuleSettingKeys.nightCityRecords), ModuleSettings.get(ModuleSettingKeys.legacyRecords));
+      if (added > 0)
+        await ModuleSettings.set(ModuleSettingKeys.nightCityRecords, merged);
+      // v0.3.8: "Night City: <condition>" items on actors get their plain names
+      await renameLegacyConditions().catch((e) => console.error(`${moduleJson.id} | condition rename failed`, e));
+      await ModuleSettings.set(ModuleSettingKeys.previousVersion, moduleJson.version);
+    }
+
+    if (!simpleCalendarInstalled)
+      ui.notifications?.error('Night City Weather needs Simple Calendar (v2.4.18) for date-based weather.');
+  }
 
   // if we don't have simple calendar installed, we're ready to go 
   //    (otherwise wait for it to call the renderMainApp hook)
-  if (!simpleCalendarInstalled && weatherApplication) {
+  if (!simpleCalendarInstalled) {
       // create the sound playlist
       await initSounds();
 
@@ -115,7 +137,6 @@ Hooks.once('ready', async () => {
 
 Hooks.once('i18nInit', async () => {
   initializeLocalizedClimateText();
-  initializeLocalizedWeatherText();
 
   // rerender weather
   if (weatherApplication)
@@ -130,16 +151,19 @@ Hooks.on('updateSetting', async (setting: Setting) => {
 
 // handle scene changes
 Hooks.on('canvasInit', async (canvas: Canvas) => {
-  // update the weather effects for the scene setting if needed
   SceneSettings.currentScene = canvas.scene;
+});
 
-  await weatherApplication.setFXActive(SceneSettings.get(SceneSettingKeys.fxActive));
+// once the new scene is drawn, bring its FXMaster flags in line with the current weather
+//    (removes stale module effects left on that scene from an earlier date, adds the current ones)
+Hooks.on('canvasReady', () => {
+  weatherEffects?.sceneChanged();
 });
 
 // handle scene changes
 Hooks.on('getSceneControlButtons', async (controls: SceneControl[]) => {
   // if in attach mode, don't need to add the button
-  if (!weatherApplication || weatherApplication.attachedMode)
+  if (weatherApplication.attachedMode)
     return;
 
   // otherwise, add the button to re-open the app 
@@ -184,13 +208,13 @@ Hooks.on('renderSceneConfig', async (app: SceneConfig, element: JQuery) => {
       padding: 0 15px 5px 15px;
   }</style>
   <fieldset class="swr-scene-config">
-    <legend><span>Simple Weather</span></legend>
+    <legend><span>Night City Weather</span></legend>
     <div class="form-group">
       <label>FX on</label>
       <input
         type="checkbox"
         id="swr-scene-fx-active"
-        name="flags.simple-weather.swr-fxActive"
+        name="flags.simple-weather-night-city.swr-fxActive"
         ${currentSceneFX ? 'checked' : ''}>
       <p class="notes">Should FX be used on this scene?</p>
     </div>
@@ -211,13 +235,58 @@ Hooks.on('renderSceneConfig', async (app: SceneConfig, element: JQuery) => {
   const checkbox = html.querySelector('#swr-scene-fx-active') as HTMLInputElement;
   if (checkbox) {
     checkbox.addEventListener("change", async (event) => {
-      await weatherEffects.setFxActive(checkbox.checked);
+      // the config sheet may be for a scene other than the one being viewed
+      if (app.object && app.object !== (canvas as any)?.scene) {
+        await SceneSettings.set(SceneSettingKeys.fxActive, checkbox.checked, app.object);
+      } else {
+        await weatherEffects.setFxActive(checkbox.checked);
+      }
       weatherApplication.render();
     });
   }
   // fix box height
   app.setPosition({ height: 'auto' });
 })
+
+/**
+ * v0.3.9: when a client opens Simple Calendar in compact view, start it (with the weather strip below it) in the
+ * bottom-right corner of the play area, next to the sidebar. Done once per login; the user can move it afterwards.
+ * If the client has Simple Calendar's "Remember compact position" on and has already been placed once, the
+ * remembered position wins.
+ */
+let compactPlaced = false;
+function placeCompactCalendarOnce(application: any, html: JQuery<HTMLElement>): void {
+  if (compactPlaced || html.find(`.${SC_CLASS_FOR_COMPACT_BUTTON_WRAPPER}`).length === 0)
+    return;
+  compactPlaced = true;
+  let remember = false;
+  try { remember = !!game.settings.get('foundryvtt-simple-calendar' as any, 'remember-compact-position' as any); } catch { remember = false; }
+  const displayOptions: any = ModuleSettings.get(ModuleSettingKeys.displayOptions) ?? {};
+  if (remember && displayOptions.compactPlaced)
+    return;
+  setTimeout(() => {
+    const el: HTMLElement | undefined = application?.element?.[0] ?? html[0];
+    if (!el)
+      return;
+    const box = el.getBoundingClientRect();
+    const sidebar = document.getElementById('sidebar')?.getBoundingClientRect();
+    const weather = document.getElementById('swr-container');
+    const weatherHeight = weatherApplication.attachedMode && weather ? weather.getBoundingClientRect().height : 0;
+    const margin = 10;
+    const right = (sidebar && sidebar.width > 0 ? sidebar.left : window.innerWidth) - margin;
+    const left = Math.max(margin, Math.round(right - box.width));
+    const top = Math.max(margin, Math.round(window.innerHeight - margin - weatherHeight - box.height));
+    if (typeof application?.setPosition === 'function')
+      application.setPosition({ left, top });
+    else {
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+    }
+    weatherApplication.calendarMoved();
+    if (!displayOptions.compactPlaced)
+      void ModuleSettings.set(ModuleSettingKeys.displayOptions, { ...weatherApplication.displayOptions, compactPlaced: true });
+  }, 100);
+}
 
 // make sure we have a compatible version of simple-calendar installed
 function checkDependencies(): void {
@@ -232,10 +301,6 @@ function checkDependencies(): void {
         ui.notifications?.warn(`Simple Weather is set to "Attached Mode" in settings but Simple Calendar is not installed.  This will keep it from displaying at all.  You should turn off that setting if this isn't intended.`);
       }
   
-      if (ModuleSettings.get(ModuleSettingKeys.useForecasts)) {
-        ui.notifications?.error('Simple Weather requires Simple Calendar to generate forecasts. Please install and enable Simple Calendar or disable forecasts in the settings.');
-      }
-
       if (ModuleSettings.get(ModuleSettingKeys.outputDateToChat)) {
         ui.notifications?.error('Simple Weather cannot output dates to chat without Simple Calendar. Please install and enable Simple Calendar or disable "output date to chat" in the settings.');
       }
@@ -276,7 +341,8 @@ Hooks.once(SimpleCalendar.Hooks.Init, async (): Promise<void> => {
       // tell the application we're using the calendar
       weatherApplication.activateCalendar();
 
-      weatherApplication.updateDateTime(SimpleCalendar.api.currentDateTime());   // this is really for the very 1st load; after that this date should match what was saved in settings
+      const timestamp = SimpleCalendar.api.timestamp();
+      weatherApplication.updateDateTime(SimpleCalendar.api.timestampToDate(timestamp), timestamp);   // this is really for the very 1st load; after that this date should match what was saved in settings
     }
 
     // modify the drop-downs
@@ -291,16 +357,13 @@ Hooks.once(SimpleCalendar.Hooks.Init, async (): Promise<void> => {
 
     // add the datetime change hook - we don't use SimpleCalendar.Hooks.DateTimeChange 
     //    because it doesn't call the hook on player clients
-    Hooks.on('updateWorldTime', () => {
-      weatherApplication.updateDateTime(SimpleCalendar.api.currentDateTime());
-    });
-    Hooks.on(SimpleCalendar.Hooks.DateTimeChange, () => {
-      weatherApplication.updateDateTime(SimpleCalendar.api.currentDateTime());
+    Hooks.on('updateWorldTime', (timestamp) => {
+      weatherApplication.updateDateTime(SimpleCalendar.api.timestampToDate(timestamp), timestamp);
     });
   }
   
   // check the setting to see if we want to dock
-  if (!weatherApplication || weatherApplication.attachedMode) {
+  if (weatherApplication.attachedMode) {
     if (isClientGM() || ModuleSettings.get(ModuleSettingKeys.dialogDisplay)) {
       // can set this either way, but it does nothing when in compact mode (but we only need to set it once)
       SimpleCalendar.api.addSidebarButton("Simple Weather", "fa-cloud-sun", "", false, () => weatherApplication.toggleAttachModeHidden());
@@ -308,7 +371,12 @@ Hooks.once(SimpleCalendar.Hooks.Init, async (): Promise<void> => {
 
     // we also need to watch for when the calendar is rendered because in compact mode we
     //    have to inject the button 
+    // v0.3.7: keep the attached window below Simple Calendar when it is closed/reopened or switches view
+    Hooks.on('closeMainApp', () => setTimeout(() => weatherApplication.calendarMoved(), 50));
+
     Hooks.on('renderMainApp', (_application: Application, html: JQuery<HTMLElement>) => {
+      setTimeout(() => weatherApplication.calendarMoved(), 0);
+      placeCompactCalendarOnce(_application, html);
       // if SC_CLASS_FOR_COMPACT_BUTTON_WRAPPER div exists then it's in compact mode
       // in compact mode, there's no api to add a button, so we monkey patch one in
       const compactMode = html.find(`.${SC_CLASS_FOR_COMPACT_BUTTON_WRAPPER}`).length>0;
@@ -341,3 +409,7 @@ Hooks.once(SimpleCalendar.Hooks.Init, async (): Promise<void> => {
   }
 });
 
+
+// live bindings to the single instances; unused by Foundry, used by the code-level integration tests
+//    (module exports are not reachable from the game; v0.3.12 replaced a global test hook with this export)
+export { weatherApplication, weatherEffects, cardAction as _cardAction };

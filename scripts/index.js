@@ -1,71 +1,13 @@
-var __defProp = Object.defineProperty;
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
-  try {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  } catch (e) {
-    throw err = [e], e;
-  }
-};
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
-};
-
-// src/weather/nightCityRules.mjs
-var nightCityRules_exports = {};
-__export(nightCityRules_exports, {
-  SEASONS: () => SEASONS,
-  STRANGE: () => STRANGE,
-  die: () => die,
-  generateNightCityWeather: () => generateNightCityWeather,
-  seasonForMonth: () => seasonForMonth
-});
-function seasonForMonth(monthZeroBased) {
-  if (!Number.isInteger(monthZeroBased) || monthZeroBased < 0 || monthZeroBased > 11) throw new RangeError("Expected 0-based month 0..11");
-  const m = monthZeroBased + 1;
-  return [12, 1, 2].includes(m) ? "winter" : [3, 4, 5].includes(m) ? "spring" : [6, 7, 8].includes(m) ? "summer" : "autumn";
-}
-function die(sides, rng = Math.random) {
-  const value = rng();
-  if (!Number.isFinite(value) || value < 0 || value >= 1) throw new RangeError("Random source must return [0,1)");
-  return Math.floor(value * sides) + 1;
-}
-function generateNightCityWeather({ year, month, day }, rng = Math.random) {
-  if (![year, month, day].every(Number.isInteger)) throw new TypeError("Calendar date must contain integer year/month/day");
-  const season = seasonForMonth(month), table = SEASONS[season], temperatureRoll = die(6, rng), conditionRoll = die(6, rng);
-  const [temperature, celsius, fahrenheit] = table.temperature[temperatureRoll - 1];
-  let condition = table.condition[conditionRoll - 1], strange = null;
-  if (condition === "Strange") {
-    const strangeRoll = die(10, rng), durationRoll = die(6, rng), unit = DURATION_UNIT[strangeRoll - 1];
-    condition = strangeRoll === 8 ? ["Cold", "Cool"].includes(temperature) ? "Cold Snap" : "Heat Wave" : STRANGE[strangeRoll - 1];
-    strange = { roll: strangeRoll, durationRoll, amount: unit === "minutes" ? durationRoll * 10 : durationRoll, unit };
-  }
-  return { key: `${year}:${month}:${day}`, date: { year, month, day }, season, temperature, celsius, fahrenheit, condition, strange, rolls: { temperature: temperatureRoll, condition: conditionRoll } };
-}
-var SEASONS, STRANGE, DURATION_UNIT;
-var init_nightCityRules = __esm({
-  "src/weather/nightCityRules.mjs"() {
-    SEASONS = Object.freeze({
-      winter: { temperature: [["Cold", 2, 35], ["Cold", 4, 40], ["Cold", 4, 40], ["Cool", 10, 50], ["Cool", 10, 50], ["Cool", 15, 60]], condition: ["Clear", "Light Rain/Sleet", "Overcast", "Overcast", "Heavy Rain/Sleet", "Strange"] },
-      spring: { temperature: [["Cold", 4, 40], ["Cool", 10, 50], ["Cool", 10, 50], ["Cool", 10, 50], ["Warm", 15, 60], ["Warm", 21, 70]], condition: ["Clear", "Light Rain", "Overcast", "Light Rain", "Heavy Rain", "Strange"] },
-      summer: { temperature: [["Warm", 15, 60], ["Warm", 21, 70], ["Warm", 21, 70], ["Hot", 27, 80], ["Hot", 27, 80], ["Hot", 32, 90]], condition: ["Light Rain", "Clear", "Overcast", "Overcast", "Clear", "Strange"] },
-      autumn: { temperature: [["Cool", 4, 40], ["Warm", 15, 60], ["Warm", 15, 60], ["Warm", 15, 60], ["Warm", 21, 70], ["Hot", 27, 80]], condition: ["Light Rain/Sleet", "Clear", "Overcast", "Overcast", "Clear", "Strange"] }
-    });
-    STRANGE = Object.freeze(["Radioactive Windstorm", "Ash Storm", "Flooding", "Blood Rain", "Acid Rain", "Deadly Thunderstorm", "Inversion Smog", "Temperature Extreme", "Dust Storm", "Blackout"]);
-    DURATION_UNIT = ["minutes", "minutes", "days", "hours", "hours", "minutes", "days", "days", "minutes", "days"];
-  }
-});
+// simple-weather-night-city source-sha256: a0d8afabb03c886091d90acee08910fc7b439eb48f97039cea2959025c770114
 
 // module.json
 var id = "simple-weather-night-city";
 var module_default = {
   id,
   title: "Simple Weather: Night City Edition",
-  description: "Simple Weather architecture adapted for Cyberpunk RED Night City weather",
+  description: "Simple Weather v1.20.2 fork for Cyberpunk RED: Night City Weather DLC tables, date-keyed history, strange events and FXMaster presets",
   compatibility: {
-    minimum: "10",
+    minimum: "12",
     verified: "12.343"
   },
   esmodules: [
@@ -74,7 +16,31 @@ var module_default = {
   styles: [
     "styles/simple-weather.css"
   ],
-  packs: [],
+  packs: [
+    {
+      name: "weather-conditions",
+      label: "Night City Weather Conditions",
+      path: "packs/weather-conditions",
+      type: "Item",
+      system: "cyberpunk-red-core",
+      ownership: {
+        PLAYER: "OBSERVER",
+        ASSISTANT: "OWNER"
+      },
+      flags: {}
+    },
+    {
+      name: "weather-tables",
+      label: "Night City Weather Tables",
+      path: "packs/weather-tables",
+      type: "RollTable",
+      ownership: {
+        PLAYER: "NONE",
+        ASSISTANT: "OWNER"
+      },
+      flags: {}
+    }
+  ],
   languages: [
     {
       lang: "en",
@@ -109,80 +75,52 @@ var module_default = {
   ],
   authors: [
     {
-      name: "Dov Rosenberg",
-      "#discord": "",
-      "#email": "",
-      "#url": ""
+      name: "balmiervegasloungeact (Night City Edition)"
+    },
+    {
+      name: "Dov Rosenberg (original Simple Weather)",
+      url: "https://github.com/dovrosenberg/foundry-simple-weather"
     }
   ],
-  version: "0.2.0",
+  version: "0.3.12",
   url: "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
   manifest: "https://raw.githubusercontent.com/balmiervegasloungeact/foundry-simple-weather-night-city/main/module.json",
-  download: "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.2.0/simple-weather-night-city.zip",
+  download: "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases/download/0.3.12/simple-weather-night-city.zip",
   license: "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/LICENSE.md",
-  readme: "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/README.md",
-  bugs: "https://github.com/dovrosenberg/foundry-simple-weather/issues",
-  changelog: "https://github.com/dovrosenberg/foundry-simple-weather/blob/master/CHANGELOG.md"
+  readme: "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city",
+  bugs: "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/issues",
+  changelog: "https://github.com/balmiervegasloungeact/foundry-simple-weather-night-city/releases",
+  relationships: {
+    requires: [
+      {
+        id: "foundryvtt-simple-calendar",
+        type: "module",
+        compatibility: {
+          minimum: "2.4.0",
+          verified: "2.4.18"
+        }
+      }
+    ],
+    recommends: [
+      {
+        id: "fxmaster",
+        type: "module",
+        compatibility: {
+          verified: "7.5.2"
+        }
+      }
+    ]
+  },
+  socket: true
 };
 
 // src/utils/game.ts
 var isClientGM = () => game.user?.isGM || false;
 var localize = (stringId) => game.i18n?.localize("swr." + stringId) || "";
 
-// src/utils/log.ts
-var messagePrefix = `${id} | `;
-function log(force, ...args) {
-  try {
-    const isDebugging = game.modules.get("_dev-mode")?.api?.getPackageDebugValue(id) || false;
-    if (force || isDebugging) {
-      console.log(messagePrefix, ...args);
-    }
-  } catch (e) {
-    console.log("ERROR IN LOG FUNCTION:" + e);
-  }
-}
-
 // src/weather/climateData.ts
-var Humidity = /* @__PURE__ */ ((Humidity3) => {
-  Humidity3[Humidity3["Barren"] = 0] = "Barren";
-  Humidity3[Humidity3["Modest"] = 1] = "Modest";
-  Humidity3[Humidity3["Verdant"] = 2] = "Verdant";
-  return Humidity3;
-})(Humidity || {});
-var Climate = /* @__PURE__ */ ((Climate3) => {
-  Climate3[Climate3["Cold"] = 0] = "Cold";
-  Climate3[Climate3["Temperate"] = 1] = "Temperate";
-  Climate3[Climate3["Hot"] = 2] = "Hot";
-  return Climate3;
-})(Climate || {});
-var biomeSelections;
-var climateSelections;
-var humiditySelections;
-var seasonSelections;
+var seasonSelections = [];
 function initializeLocalizedText() {
-  log(false, "Loading localized climate text");
-  biomeSelections = [
-    { value: "", text: localize("options.biome.useClimateHumidity") },
-    { value: "tundra", text: localize("options.biome.tundra") },
-    { value: "alpine", text: localize("options.biome.alpine") },
-    { value: "taiga", text: localize("options.biome.taiga") },
-    { value: "chaparral", text: localize("options.biome.chaparral") },
-    { value: "grassland", text: localize("options.biome.grassland") },
-    { value: "forest", text: localize("options.biome.forest") },
-    { value: "desert", text: localize("options.biome.desert") },
-    { value: "savannah", text: localize("options.biome.savannah") },
-    { value: "rainForest", text: localize("options.biome.rainForest") }
-  ];
-  climateSelections = [
-    { value: String(0 /* Cold */), text: localize("options.climate.cold") },
-    { value: String(1 /* Temperate */), text: localize("options.climate.temperate") },
-    { value: String(2 /* Hot */), text: localize("options.climate.hot") }
-  ];
-  humiditySelections = [
-    { value: String(0 /* Barren */), text: localize("options.humidity.barren") },
-    { value: String(1 /* Modest */), text: localize("options.humidity.modest") },
-    { value: String(2 /* Verdant */), text: localize("options.humidity.verdant") }
-  ];
   seasonSelections = [
     { value: String(0 /* Spring */), text: localize("options.season.spring") },
     { value: String(1 /* Summer */), text: localize("options.season.summer") },
@@ -191,2156 +129,9 @@ function initializeLocalizedText() {
   ];
 }
 var allowSeasonSync = function() {
-  seasonSelections.splice(0, 0, { value: "sync", text: localize("options.season.sync") });
+  if (!seasonSelections.some((s) => s.value === "sync"))
+    seasonSelections.splice(0, 0, { value: "sync", text: localize("options.season.sync") });
 };
-var biomeMappings = {
-  tundra: { climate: 0 /* Cold */, humidity: 0 /* Barren */ },
-  alpine: { climate: 0 /* Cold */, humidity: 1 /* Modest */ },
-  taiga: { climate: 0 /* Cold */, humidity: 2 /* Verdant */ },
-  chaparral: { climate: 1 /* Temperate */, humidity: 0 /* Barren */ },
-  grassland: { climate: 1 /* Temperate */, humidity: 1 /* Modest */ },
-  forest: { climate: 1 /* Temperate */, humidity: 2 /* Verdant */ },
-  desert: { climate: 2 /* Hot */, humidity: 0 /* Barren */ },
-  savannah: { climate: 2 /* Hot */, humidity: 1 /* Modest */ },
-  rainForest: { climate: 2 /* Hot */, humidity: 2 /* Verdant */ }
-};
-
-// src/utils/playlist.ts
-var Sounds = /* @__PURE__ */ ((Sounds2) => {
-  Sounds2["None"] = "None";
-  Sounds2["Rain"] = "Rain";
-  Sounds2["HeavyRain"] = "HeavyRain";
-  Sounds2["RainThunder"] = "RainThunder";
-  Sounds2["Thunder"] = "Thunder";
-  Sounds2["Hail"] = "Hail";
-  Sounds2["Snow"] = "Snow";
-  Sounds2["Blizzard"] = "Blizzard";
-  Sounds2["Wind"] = "Wind";
-  Sounds2["HeavyWind"] = "HeavyWind";
-  Sounds2["Tornado"] = "Tornado";
-  Sounds2["WildFire"] = "WildFire";
-  return Sounds2;
-})(Sounds || {});
-var defaultFiles = {
-  ["None" /* None */]: "",
-  ["Rain" /* Rain */]: "modules/simple-weather-night-city/sounds/rain.ogg",
-  // https://pixabay.com/sound-effects/calming-rain-257596/
-  ["HeavyRain" /* HeavyRain */]: "modules/simple-weather-night-city/sounds/heavyRain.ogg",
-  // https://pixabay.com/sound-effects/rain-sounds-210646/
-  ["RainThunder" /* RainThunder */]: "modules/simple-weather-night-city/sounds/rainThunder.ogg",
-  // https://pixabay.com/sound-effects/rain-weather-lightning-thunder-151314/
-  ["Thunder" /* Thunder */]: "modules/simple-weather-night-city/sounds/thunder.ogg",
-  // https://pixabay.com/sound-effects/peals-of-thunder-191992/
-  ["Hail" /* Hail */]: "modules/simple-weather-night-city/sounds/hail.ogg",
-  // https://pixabay.com/sound-effects/hail-74904/
-  ["Snow" /* Snow */]: "modules/simple-weather-night-city/sounds/snow.ogg",
-  // https://pixabay.com/sound-effects/snow-on-umbrella-61498/
-  ["Blizzard" /* Blizzard */]: "modules/simple-weather-night-city/sounds/blizzard.ogg",
-  // https://pixabay.com/sound-effects/wind-artic-cold-6195/
-  ["Wind" /* Wind */]: "modules/simple-weather-night-city/sounds/wind.ogg",
-  // https://pixabay.com/sound-effects/wind-sound-301491/ - the lighter part at the beginning
-  ["HeavyWind" /* HeavyWind */]: "modules/simple-weather-night-city/sounds/heavyWind.ogg",
-  //https://pixabay.com/sound-effects/wind-128967/
-  ["Tornado" /* Tornado */]: "modules/simple-weather-night-city/sounds/tornado.ogg",
-  // https://pixabay.com/sound-effects/tornado-sound-better-quality-68141/
-  ["WildFire" /* WildFire */]: "modules/simple-weather-night-city/sounds/wildfire.ogg"
-  // https://pixabay.com/sound-effects/search/wildfire/
-};
-var playlistName = `Simple Weather`;
-var playlist;
-async function initSounds() {
-  if (!isClientGM())
-    return;
-  await generatePlaylist();
-  if (playlist) {
-    await playlist.deleteEmbeddedDocuments("PlaylistSound", playlist.sounds.reduce((acc, s) => {
-      if (s?.id) acc.push(s.id);
-      return acc;
-    }, []));
-    for (const [key, value] of Object.entries(defaultFiles)) {
-      if (value)
-        await addSound(key, value);
-    }
-  }
-}
-async function generatePlaylist() {
-  if (!isClientGM())
-    return;
-  playlist = game.playlists?.find((p) => p.getFlag(id, "playlist"));
-  if (!playlist) {
-    playlist = await Playlist.create({
-      name: playlistName,
-      permission: {
-        default: 0
-      },
-      flags: {},
-      sounds: [],
-      mode: 0,
-      playing: false
-    });
-    await playlist?.setFlag(id, "playlist", true);
-  }
-  playlist = playlist || void 0;
-}
-async function addSound(soundType, fileName) {
-  if (!isClientGM())
-    return;
-  if (playlist) {
-    let volume = ModuleSettings.get("soundVolume" /* soundVolume */);
-    volume = Math.pow(volume / 100, 1 / 0.62);
-    await playlist.createEmbeddedDocuments(
-      "PlaylistSound",
-      [{
-        name: Sounds[soundType],
-        path: fileName,
-        repeat: true,
-        volume,
-        channel: "environment"
-        //CONST.AUDIO_CHANNELS.environment,
-      }],
-      {}
-    );
-  } else {
-    throw new Error("Trying to add sound to playlist but no playlist present");
-  }
-}
-async function playSound(sound) {
-  if (!isClientGM())
-    return;
-  if (!playlist) {
-    await generatePlaylist();
-  }
-  if (!playlist)
-    return;
-  await stopSounds();
-  const playlistSound = playlist.sounds.getName(Sounds[sound]);
-  if (playlistSound)
-    await playlist.playSound(playlistSound);
-}
-async function stopSounds() {
-  if (playlist)
-    await playlist.stopAll();
-}
-
-// src/weather/effectsMap.ts
-var availableEffects = {
-  LightClouds: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "clouds" /* Clouds */,
-        options: {
-          scale: 1,
-          direction: { start: -30, end: 30 },
-          speed: 0.4,
-          lifetime: 2,
-          density: 0.03,
-          alpha: 0.7,
-          tint: { value: "#000000", apply: false }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  ModerateClouds: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "clouds" /* Clouds */,
-        options: {
-          scale: 1,
-          direction: { start: -30, end: 30 },
-          speed: 0.2,
-          lifetime: 2.6,
-          density: 0.1,
-          alpha: 0.7,
-          tint: { value: "#ffffff", apply: true }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  HeavyClouds: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "clouds" /* Clouds */,
-        options: {
-          scale: 1,
-          direction: { start: -30, end: 30 },
-          speed: 0.1,
-          lifetime: 2.6,
-          density: 0.3,
-          alpha: 0.5,
-          tint: { value: "#ffffff", apply: true }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  StormClouds: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "clouds" /* Clouds */,
-        options: {
-          scale: 1,
-          direction: { start: -30, end: 30 },
-          speed: 0.1,
-          lifetime: 2.6,
-          density: 0.6,
-          alpha: 1,
-          tint: { value: "#776e6e", apply: true }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  Overcast: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 0.3,
-          lifetime: 1,
-          density: 0.08,
-          alpha: 1,
-          tint: { value: "#c2bdbd", apply: true }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  // drifting around, not linear
-  BlusterWind: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "leaves" /* Leaves */,
-        options: {
-          scale: 0.7,
-          speed: 2.8,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 0.8,
-          tint: { value: "#4F4040", apply: true }
-        }
-      }
-    ],
-    sound: "Wind" /* Wind */
-  },
-  // snow in each direction
-  BlusterSnow: {
-    core: { effect: "snow" },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 1,
-          direction: { start: -30, end: 30 },
-          speed: 2.8,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 120 },
-          speed: 2.8,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 1,
-          direction: { start: 150, end: 210 },
-          speed: 2.8,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 1,
-          direction: { start: 240, end: 300 },
-          speed: 2.8,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Snow" /* Snow */
-  },
-  LightWind: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 0.6,
-          direction: { start: -15, end: 15 },
-          speed: 1,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#1d1d1b", apply: true }
-        }
-      }
-    ],
-    sound: "Wind" /* Wind */
-  },
-  ModerateWind: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 0.6,
-          direction: { start: -15, end: 15 },
-          speed: 2,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#1d1d1b", apply: true }
-        }
-      }
-    ],
-    sound: "Wind" /* Wind */
-  },
-  HeavyWind: {
-    core: null,
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 0.6,
-          direction: { start: -15, end: 15 },
-          speed: 3,
-          lifetime: 1,
-          density: 0.2,
-          alpha: 1,
-          tint: { value: "#1d1d1b", apply: true }
-        }
-      }
-    ],
-    sound: "HeavyWind" /* HeavyWind */
-  },
-  BlusterRain: {
-    core: {
-      effect: "rain"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 0.4,
-          direction: { start: -30, end: 30 },
-          speed: 0.1,
-          lifetime: 0.8,
-          density: 0.1,
-          alpha: 0.7,
-          tint: { value: "#000000", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 0.4,
-          direction: { start: 60, end: 120 },
-          speed: 0.1,
-          lifetime: 0.8,
-          density: 0.1,
-          alpha: 0.7,
-          tint: { value: "#000000", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 0.4,
-          direction: { start: 150, end: 210 },
-          speed: 0.1,
-          lifetime: 0.8,
-          density: 0.1,
-          alpha: 0.7,
-          tint: { value: "#000000", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 0.4,
-          direction: { start: 240, end: 300 },
-          speed: 0.1,
-          lifetime: 0.8,
-          density: 0.1,
-          alpha: 0.7,
-          tint: { value: "#000000", apply: false }
-        }
-      }
-    ],
-    sound: "Rain" /* Rain */
-  },
-  LightRain: {
-    core: {
-      effect: "rain"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 120 },
-          speed: 0.1,
-          lifetime: 0.8,
-          density: 0.1,
-          alpha: 0.7,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Rain" /* Rain */
-  },
-  ModerateRain: {
-    core: {
-      effect: "rainStorm"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 120 },
-          speed: 0.5,
-          lifetime: 0.8,
-          density: 1,
-          alpha: 0.7,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Rain" /* Rain */
-  },
-  HeavyRain: {
-    core: {
-      effect: "rainStorm"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 1.3,
-          direction: { start: 60, end: 120 },
-          speed: 0.5,
-          lifetime: 0.8,
-          density: 1.7,
-          alpha: 0.7,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "HeavyRain" /* HeavyRain */
-  },
-  LightFog: {
-    core: {
-      effect: "fog"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 0.5,
-          lifetime: 1,
-          density: 0.05,
-          alpha: 0.4,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  ModerateFog: {
-    core: {
-      effect: "fog"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 0.5,
-          lifetime: 1,
-          density: 0.08,
-          alpha: 0.4,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  HeavyFog: {
-    core: {
-      effect: "fog"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 0.5,
-          lifetime: 1,
-          density: 0.12,
-          alpha: 0.4,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  RollingFog: {
-    core: {
-      effect: "fog"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 3.5,
-          lifetime: 1,
-          density: 0.08,
-          alpha: 0.4,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "None" /* None */
-  },
-  Lightning: {
-    core: null,
-    fxMaster: [
-      {
-        style: 0 /* Filter */,
-        type: "lightning" /* Lightning */,
-        options: {
-          frequency: 500,
-          spark_duration: 300,
-          brightness: 1.3
-        }
-      }
-    ],
-    sound: "Thunder" /* Thunder */
-  },
-  Wildfire: {
-    core: null,
-    fxMaster: [
-      // use lightning to make a flicker
-      {
-        style: 0 /* Filter */,
-        type: "lightning" /* Lightning */,
-        options: {
-          frequency: 100,
-          spark_duration: 2e3,
-          brightness: 1.1
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "embers" /* Embers */,
-        options: {
-          scale: 1.3,
-          speed: 1,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "WildFire" /* WildFire */
-  },
-  LightSnow: {
-    core: {
-      effect: "snow"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snow" /* Snow */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 120 },
-          speed: 1,
-          lifetime: 1,
-          density: 0.1,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Snow" /* Snow */
-  },
-  ModerateSnow: {
-    core: {
-      effect: "snow"
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 120 },
-          speed: 1,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Snow" /* Snow */
-  },
-  HeavySnow: {
-    core: {
-      effect: "blizzard"
-    },
-    fxMaster: [
-      // two different snow effects
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 90 },
-          speed: 1.9,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 1,
-          direction: { start: 90, end: 120 },
-          speed: 1.5,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Blizzard" /* Blizzard */
-  },
-  WhiteoutSnow: {
-    core: {
-      effect: "blizzard"
-    },
-    // two different snow effects plus fog
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 90 },
-          speed: 1.9,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 1,
-          direction: { start: 90, end: 120 },
-          speed: 1.5,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 1,
-          lifetime: 1,
-          density: 0.15,
-          alpha: 0.9,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Blizzard" /* Blizzard */
-  },
-  Hail: {
-    core: {
-      effect: "rainStorm"
-    },
-    fxMaster: [{
-      style: 1 /* Particle */,
-      type: "rainsimple" /* RainSimple */,
-      options: {
-        scale: 4,
-        direction: { start: 60, end: 120 },
-        speed: 0.2,
-        lifetime: 0.2,
-        density: 0.05,
-        alpha: 1,
-        tint: { value: "#ffffff", apply: false }
-      }
-    }],
-    sound: "Hail" /* Hail */
-  },
-  Sleet: {
-    core: {
-      effect: "rainStorm"
-    },
-    // rain plus snow
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "rain" /* Rain */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 90 },
-          // tighter range because we need snow direction to be similar
-          speed: 0.5,
-          lifetime: 0.8,
-          density: 1,
-          alpha: 0.7,
-          tint: { value: "#ffffff", apply: false }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 1,
-          direction: { start: 60, end: 90 },
-          speed: 1,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#ffffff", apply: false }
-        }
-      }
-    ],
-    sound: "Hail" /* Hail */
-  },
-  // like a colored blizzard, with smaller particles
-  DustStorm: {
-    core: {
-      effect: ""
-    },
-    fxMaster: [
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 0.5,
-          direction: { start: -30, end: 30 },
-          speed: 1.9,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#8f8c61", apply: true }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "snowstorm" /* Snowstorm */,
-        options: {
-          scale: 0.5,
-          direction: { start: 150, end: 210 },
-          speed: 1.5,
-          lifetime: 1,
-          density: 0.9,
-          alpha: 1,
-          tint: { value: "#8f8c61", apply: true }
-        }
-      },
-      {
-        style: 1 /* Particle */,
-        type: "fog" /* Fog */,
-        options: {
-          scale: 1,
-          speed: 1,
-          lifetime: 1,
-          density: 0.15,
-          alpha: 0.9,
-          tint: { value: "#8f8c61", apply: true }
-        }
-      }
-    ],
-    sound: "HeavyWind" /* HeavyWind */
-  }
-};
-var joinEffects = function(effect1, effect2) {
-  const output = foundry.utils.deepClone(effect1);
-  if (!output.core)
-    output.core = { effect: "" };
-  if (!output.fxMaster)
-    output.fxMaster = [];
-  output.core.effect = output.core?.effect || effect2.core?.effect || "";
-  output.fxMaster = output.fxMaster.length + (effect2?.fxMaster?.length || 0) == 0 ? null : output.fxMaster.concat(effect2.fxMaster || []);
-  output.sound = effect1.sound ?? effect2.sound ?? "None" /* None */;
-  return output;
-};
-
-// src/weather/Forecast.ts
-var Forecast = class {
-  timestamp;
-  // the timestamp of the forecast
-  humidity;
-  // the humidity selection
-  climate;
-  // the climate selection
-  hexFlowerCell;
-  // number of the cell in the hex flower
-  constructor(timestamp, climate, humidity, hexFlowerCell) {
-    this.timestamp = timestamp;
-    this.climate = climate;
-    this.humidity = humidity;
-    this.hexFlowerCell = hexFlowerCell;
-  }
-  // getters
-  get sunniness() {
-    return weatherSunniness[this.climate][this.humidity][this.hexFlowerCell];
-  }
-  get description() {
-    const dayOfWeek = SimpleCalendar.api.timestampToDate(this.timestamp)?.display.weekday;
-    return `${dayOfWeek} - ${weatherDescriptions[this.climate][this.humidity][this.hexFlowerCell]} (${this.temperature})`;
-  }
-  get temperature() {
-    const temperature = weatherTemperatures[this.climate][this.humidity][this.hexFlowerCell];
-    if (temperature === null || temperature === void 0)
-      return "";
-    if (ModuleSettings.get("useCelsius" /* useCelsius */))
-      return Math.floor((temperature - 32) * 5 / 9) + "\xB0C";
-    else
-      return temperature + "\xB0F";
-  }
-  get icon() {
-    switch (this.sunniness) {
-      case 0 /* Clear */:
-        return "fa-sun";
-      case 1 /* PartlyCloudy */:
-        return "fa-cloud-sun";
-      case 2 /* MostlyCloudy */:
-      case 3 /* Cloudy */:
-        return "fa-cloud";
-      case 4 /* Fog */:
-        return "fa-smog";
-      case 5 /* LightRain */:
-        return "fa-cloud-rain";
-      case 6 /* HeavyRain */:
-        return "fa-cloud-showers-heavy";
-      case 7 /* Snow */:
-        return "fa-snowflake";
-      case 8 /* Wind */:
-        return "fa-wind";
-      case 9 /* Lightning */:
-        return "fa-cloud-bolt";
-      case 10 /* Tornado */:
-        return "fa-tornado";
-      case 11 /* WildFire */:
-        return "fa-fire";
-      default:
-        return "";
-    }
-  }
-};
-
-// src/weather/weatherMap.ts
-function initializeLocalizedText2() {
-  log(false, "Loading localized weather text");
-  const localizeClimates = {
-    [0 /* Cold */]: "cold",
-    [1 /* Temperate */]: "temperate",
-    [2 /* Hot */]: "hot"
-  };
-  const localizeHumidities = {
-    [0 /* Barren */]: "barren",
-    [1 /* Modest */]: "modest",
-    [2 /* Verdant */]: "verdant"
-  };
-  const climateArray = Object.values(Climate);
-  const humidityArray = Object.values(Humidity);
-  for (let c = climateArray.length / 2; c < climateArray.length; c++) {
-    const climate = climateArray[c];
-    for (let h = humidityArray.length / 2; h < humidityArray.length; h++) {
-      const humidity = humidityArray[h];
-      for (let i = 0; i < 37; i++) {
-        weatherDescriptions[climate][humidity][i] = localize(`description.${localizeClimates[climate]}.${localizeHumidities[humidity]}.${descriptionOrder[i]}`);
-      }
-    }
-  }
-}
-var moveProbabilities = [];
-moveProbabilities[2 /* Fall */] = {
-  [-1 /* stay */]: 0.2,
-  [0 /* N */]: 0.066,
-  [1 /* NE */]: 0.022,
-  [2 /* SE */]: 0.111,
-  [3 /* S */]: 0.2,
-  [4 /* SW */]: 0.246,
-  [5 /* NW */]: 0.155
-};
-moveProbabilities[3 /* Winter */] = {
-  [-1 /* stay */]: 0.2,
-  [0 /* N */]: 0.022,
-  [1 /* NE */]: 0.066,
-  [2 /* SE */]: 0.155,
-  [3 /* S */]: 0.246,
-  [4 /* SW */]: 0.2,
-  [5 /* NW */]: 0.111
-};
-moveProbabilities[0 /* Spring */] = {
-  [-1 /* stay */]: 0.2,
-  [0 /* N */]: 0.2,
-  [1 /* NE */]: 0.246,
-  [2 /* SE */]: 0.155,
-  [3 /* S */]: 0.066,
-  [4 /* SW */]: 0.022,
-  [5 /* NW */]: 0.111
-};
-moveProbabilities[1 /* Summer */] = {
-  [-1 /* stay */]: 0.2,
-  [0 /* N */]: 0.246,
-  [1 /* NE */]: 0.2,
-  [2 /* SE */]: 0.111,
-  [3 /* S */]: 0.022,
-  [4 /* SW */]: 0.066,
-  [5 /* NW */]: 0.155
-};
-var startingCells = [[], [], [], []];
-startingCells[1 /* Summer */] = [9, 10, 11, 12, 13, 14];
-startingCells[2 /* Fall */] = [15, 16, 17, 18, 19, 20, 21];
-startingCells[3 /* Winter */] = [22, 23, 24, 25, 26, 27];
-startingCells[0 /* Spring */] = [15, 16, 17, 18, 19, 20, 21];
-var nextCell = [[], [], [], []];
-nextCell[1 /* Summer */] = [
-  // N, NE, SE, S, SW, NW
-  [0, 1, 5, 4, 3, 18],
-  [1, 2, 6, 5, 0, 1],
-  [2, 3, 7, 6, 1, 2],
-  [3, 0, 3, 7, 2, 3],
-  [0, 5, 10, 9, 4, 4],
-  [1, 6, 11, 10, 4, 0],
-  [2, 7, 12, 11, 5, 1],
-  [3, 7, 13, 7, 6, 2],
-  [19, 8, 14, 13, 8, 8],
-  [4, 10, 10, 9, 14, 9],
-  [5, 11, 11, 11, 9, 4],
-  [6, 12, 12, 11, 10, 5],
-  [12, 13, 13, 12, 11, 6],
-  [8, 14, 14, 8, 12, 7],
-  [14, 9, 9, 14, 13, 8],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1]
-];
-nextCell[2 /* Fall */] = [
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [9, 10, 16, 15, 14, 9],
-  [10, 11, 17, 16, 9, 10],
-  [11, 12, 18, 17, 10, 11],
-  [12, 13, 19, 18, 11, 12],
-  [13, 14, 20, 19, 12, 13],
-  [14, 9, 21, 20, 13, 14],
-  [9, 16, 22, 15, 21, 15],
-  [10, 17, 23, 22, 15, 9],
-  [11, 18, 24, 23, 16, 10],
-  [12, 19, 25, 24, 17, 11],
-  [13, 20, 26, 25, 18, 12],
-  [14, 21, 27, 26, 19, 13],
-  [21, 15, 21, 27, 20, 14],
-  [16, 23, 22, 22, 27, 15],
-  [17, 24, 23, 23, 22, 16],
-  [18, 25, 24, 24, 23, 17],
-  [19, 26, 25, 25, 24, 18],
-  [20, 27, 26, 26, 25, 19],
-  [21, 22, 27, 27, 26, 20],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1]
-];
-nextCell[3 /* Winter */] = [
-  // N, NE, SE, S, SW, NW
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [-1, -1, -1, -1, -1, -1],
-  [22, 23, 28, 22, 27, 22],
-  [28, 24, 29, 28, 22, 23],
-  [24, 25, 30, 24, 23, 23],
-  [30, 26, 31, 30, 24, 36],
-  [26, 27, 32, 31, 25, 26],
-  [27, 22, 27, 27, 26, 27],
-  [23, 29, 33, 17, 28, 22],
-  [29, 30, 34, 33, 28, 23],
-  [25, 31, 35, 34, 29, 24],
-  [26, 32, 36, 35, 30, 25],
-  [32, 32, 32, 36, 31, 26],
-  [29, 34, 33, 33, 36, 28],
-  [30, 35, 34, 34, 33, 29],
-  [31, 32, 36, 35, 35, 30],
-  [32, 33, 18, 36, 35, 31]
-];
-nextCell[0 /* Spring */] = nextCell[2 /* Fall */];
-var cellValidForSeason = (season, cell) => {
-  return nextCell[season][cell][0] !== -1;
-};
-var weatherDescriptions = new Array(Object.keys(Climate).length / 2).fill("").map(() => new Array(Object.keys(Humidity).length / 2).fill("").map(() => new Array(37).fill("")));
-var weatherTemperatures = new Array(Object.keys(Climate).length / 2).fill(0).map(() => new Array(Object.keys(Humidity).length / 2).fill(0).map(() => new Array(37).fill(0)));
-var weatherSunniness = new Array(Object.keys(Climate).length / 2).fill(0).map(() => new Array(Object.keys(Humidity).length / 2).fill(0).map(() => new Array(37).fill(0)));
-var weatherOptions = new Array(Object.keys(Climate).length / 2).fill({}).map(() => new Array(Object.keys(Humidity).length / 2).fill({}).map(() => new Array(37).fill({})));
-var descriptionOrder = [
-  "summer.1",
-  "summer.2",
-  "summer.3",
-  "summer.5",
-  "summer.4",
-  "summer.6",
-  "summer.7",
-  "summer.8",
-  "summer.9",
-  "springfall.warm.1",
-  "springfall.warm.2",
-  "springfall.warm.3",
-  "springfall.warm.4",
-  "springfall.warm.5",
-  "springfall.warm.6",
-  "springfall.1",
-  "springfall.2",
-  "springfall.3",
-  "springfall.4",
-  "springfall.5",
-  "springfall.6",
-  "springfall.7",
-  "springfall.cool.1",
-  "springfall.cool.2",
-  "springfall.cool.3",
-  "springfall.cool.4",
-  "springfall.cool.5",
-  "springfall.cool.6",
-  "winter.1",
-  "winter.2",
-  "winter.3",
-  "winter.4",
-  "winter.5",
-  "winter.6",
-  "winter.7",
-  "winter.8",
-  "winter.9"
-];
-var descriptionCells = {
-  "summer1": 0,
-  "summer2": 1,
-  "summer3": 2,
-  "summer4": 3,
-  "summer5": 4,
-  "summer6": 5,
-  "summer7": 6,
-  "summer8": 7,
-  "summer9": 8,
-  "springfall_warm1": 9,
-  "springfall_warm2": 10,
-  "springfall_warm3": 11,
-  "springfall_warm4": 12,
-  "springfall_warm5": 13,
-  "springfall_warm6": 14,
-  "springfall1": 15,
-  "springfall2": 16,
-  "springfall3": 17,
-  "springfall4": 18,
-  "springfall5": 19,
-  "springfall6": 20,
-  "springfall7": 21,
-  "springfall_cool1": 22,
-  "springfall_cool2": 23,
-  "springfall_cool3": 24,
-  "springfall_cool4": 25,
-  "springfall_cool5": 26,
-  "springfall_cool6": 27,
-  "winter1": 28,
-  "winter2": 29,
-  "winter3": 30,
-  "winter4": 31,
-  "winter5": 32,
-  "winter6": 33,
-  "winter7": 34,
-  "winter8": 35,
-  "winter9": 36
-};
-weatherTemperatures[0 /* Cold */][0 /* Barren */] = [
-  44,
-  51,
-  60,
-  47,
-  42,
-  46,
-  49,
-  75,
-  36,
-  30,
-  32,
-  28,
-  40,
-  49,
-  32,
-  23,
-  18,
-  14,
-  32,
-  36,
-  51,
-  36,
-  11,
-  9,
-  19,
-  30,
-  23,
-  32,
-  -3,
-  -53,
-  -15,
-  18,
-  -38,
-  -24,
-  -35,
-  -9,
-  4
-];
-weatherTemperatures[0 /* Cold */][1 /* Modest */] = [
-  44,
-  51,
-  60,
-  47,
-  42,
-  46,
-  49,
-  80,
-  36,
-  30,
-  32,
-  28,
-  40,
-  49,
-  32,
-  23,
-  18,
-  14,
-  32,
-  36,
-  51,
-  36,
-  11,
-  9,
-  19,
-  30,
-  23,
-  32,
-  -3,
-  -53,
-  -15,
-  18,
-  -38,
-  -24,
-  -35,
-  -9,
-  4
-];
-weatherTemperatures[0 /* Cold */][2 /* Verdant */] = [
-  44,
-  51,
-  60,
-  47,
-  42,
-  46,
-  49,
-  75,
-  36,
-  30,
-  32,
-  28,
-  40,
-  49,
-  32,
-  23,
-  18,
-  14,
-  32,
-  36,
-  51,
-  36,
-  11,
-  9,
-  19,
-  30,
-  23,
-  32,
-  -3,
-  -53,
-  -15,
-  18,
-  -38,
-  -24,
-  -35,
-  -9,
-  4
-];
-weatherTemperatures[1 /* Temperate */][0 /* Barren */] = [
-  79,
-  83,
-  87,
-  73,
-  78,
-  90,
-  81,
-  100,
-  75,
-  72,
-  73,
-  71,
-  77,
-  81,
-  73,
-  68,
-  66,
-  64,
-  73,
-  75,
-  83,
-  75,
-  63,
-  61,
-  66,
-  72,
-  68,
-  73,
-  55,
-  30,
-  49,
-  66,
-  38,
-  44,
-  39,
-  52,
-  59
-];
-weatherTemperatures[1 /* Temperate */][1 /* Modest */] = [
-  70,
-  77,
-  86,
-  73,
-  68,
-  72,
-  83,
-  110,
-  63,
-  67,
-  59,
-  55,
-  66,
-  75,
-  59,
-  50,
-  45,
-  41,
-  59,
-  63,
-  77,
-  63,
-  39,
-  37,
-  46,
-  57,
-  50,
-  59,
-  25,
-  -23,
-  14,
-  45,
-  -8,
-  5,
-  -6,
-  19,
-  32
-];
-weatherTemperatures[1 /* Temperate */][2 /* Verdant */] = [
-  70,
-  77,
-  86,
-  73,
-  68,
-  72,
-  83,
-  110,
-  63,
-  67,
-  59,
-  55,
-  66,
-  75,
-  59,
-  36,
-  32,
-  38,
-  59,
-  63,
-  77,
-  63,
-  28,
-  26,
-  46,
-  52,
-  50,
-  59,
-  16,
-  -23,
-  14,
-  45,
-  -10,
-  0,
-  -6,
-  19,
-  22
-];
-weatherTemperatures[2 /* Hot */][0 /* Barren */] = [
-  93,
-  96,
-  100,
-  94,
-  92,
-  94,
-  95,
-  110,
-  90,
-  87,
-  88,
-  86,
-  91,
-  95,
-  88,
-  84,
-  82,
-  80,
-  88,
-  90,
-  96,
-  90,
-  79,
-  78,
-  82,
-  87,
-  84,
-  88,
-  73,
-  51,
-  67,
-  82,
-  58,
-  66,
-  59,
-  70,
-  76
-];
-weatherTemperatures[2 /* Hot */][1 /* Modest */] = [
-  79,
-  80,
-  82,
-  79,
-  79,
-  79,
-  80,
-  86,
-  78,
-  77,
-  77,
-  76,
-  78,
-  80,
-  77,
-  75,
-  74,
-  73,
-  77,
-  78,
-  80,
-  78,
-  73,
-  73,
-  74,
-  76,
-  75,
-  77,
-  71,
-  61,
-  68,
-  74,
-  64,
-  63,
-  65,
-  69,
-  72
-];
-weatherTemperatures[2 /* Hot */][2 /* Verdant */] = [
-  85,
-  86,
-  87,
-  85,
-  84,
-  85,
-  85,
-  91,
-  84,
-  83,
-  83,
-  82,
-  84,
-  85,
-  83,
-  82,
-  81,
-  80,
-  83,
-  84,
-  86,
-  83,
-  80,
-  80,
-  81,
-  83,
-  82,
-  83,
-  78,
-  70,
-  76,
-  81,
-  73,
-  75,
-  73,
-  77,
-  79
-];
-weatherSunniness[0 /* Cold */][0 /* Barren */] = [
-  0 /* Clear */,
-  3 /* Cloudy */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  1 /* PartlyCloudy */,
-  2 /* MostlyCloudy */,
-  5 /* LightRain */,
-  0 /* Clear */,
-  7 /* Snow */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  2 /* MostlyCloudy */,
-  3 /* Cloudy */,
-  0 /* Clear */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  7 /* Snow */,
-  7 /* Snow */,
-  7 /* Snow */,
-  3 /* Cloudy */,
-  3 /* Cloudy */,
-  2 /* MostlyCloudy */,
-  7 /* Snow */
-];
-weatherSunniness[0 /* Cold */][1 /* Modest */] = [
-  0 /* Clear */,
-  3 /* Cloudy */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  1 /* PartlyCloudy */,
-  5 /* LightRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  7 /* Snow */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  3 /* Cloudy */,
-  3 /* Cloudy */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  7 /* Snow */,
-  7 /* Snow */,
-  7 /* Snow */,
-  3 /* Cloudy */,
-  7 /* Snow */,
-  1 /* PartlyCloudy */,
-  7 /* Snow */
-];
-weatherSunniness[0 /* Cold */][2 /* Verdant */] = [
-  0 /* Clear */,
-  3 /* Cloudy */,
-  5 /* LightRain */,
-  1 /* PartlyCloudy */,
-  5 /* LightRain */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  7 /* Snow */,
-  8 /* Wind */,
-  5 /* LightRain */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  5 /* LightRain */,
-  9 /* Lightning */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  7 /* Snow */,
-  7 /* Snow */,
-  7 /* Snow */,
-  3 /* Cloudy */,
-  7 /* Snow */,
-  1 /* PartlyCloudy */,
-  7 /* Snow */
-];
-weatherSunniness[1 /* Temperate */][0 /* Barren */] = [
-  0 /* Clear */,
-  9 /* Lightning */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  1 /* PartlyCloudy */,
-  2 /* MostlyCloudy */,
-  5 /* LightRain */,
-  0 /* Clear */,
-  11 /* WildFire */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  2 /* MostlyCloudy */,
-  9 /* Lightning */,
-  0 /* Clear */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  7 /* Snow */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  7 /* Snow */,
-  3 /* Cloudy */,
-  3 /* Cloudy */,
-  2 /* MostlyCloudy */,
-  7 /* Snow */
-];
-weatherSunniness[1 /* Temperate */][1 /* Modest */] = [
-  0 /* Clear */,
-  9 /* Lightning */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  1 /* PartlyCloudy */,
-  5 /* LightRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  10 /* Tornado */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  3 /* Cloudy */,
-  9 /* Lightning */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  7 /* Snow */,
-  7 /* Snow */,
-  7 /* Snow */,
-  3 /* Cloudy */,
-  7 /* Snow */,
-  2 /* MostlyCloudy */,
-  7 /* Snow */
-];
-weatherSunniness[1 /* Temperate */][2 /* Verdant */] = [
-  0 /* Clear */,
-  9 /* Lightning */,
-  5 /* LightRain */,
-  1 /* PartlyCloudy */,
-  5 /* LightRain */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  8 /* Wind */,
-  8 /* Wind */,
-  5 /* LightRain */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  7 /* Snow */,
-  7 /* Snow */,
-  7 /* Snow */,
-  3 /* Cloudy */,
-  7 /* Snow */,
-  1 /* PartlyCloudy */,
-  7 /* Snow */
-];
-weatherSunniness[2 /* Hot */][0 /* Barren */] = [
-  0 /* Clear */,
-  3 /* Cloudy */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  1 /* PartlyCloudy */,
-  2 /* MostlyCloudy */,
-  5 /* LightRain */,
-  0 /* Clear */,
-  10 /* Tornado */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  2 /* MostlyCloudy */,
-  9 /* Lightning */,
-  0 /* Clear */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  9 /* Lightning */,
-  5 /* LightRain */,
-  5 /* LightRain */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  2 /* MostlyCloudy */,
-  5 /* LightRain */
-];
-weatherSunniness[2 /* Hot */][1 /* Modest */] = [
-  0 /* Clear */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  1 /* PartlyCloudy */,
-  5 /* LightRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  11 /* WildFire */,
-  8 /* Wind */,
-  0 /* Clear */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  9 /* Lightning */,
-  8 /* Wind */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  3 /* Cloudy */,
-  9 /* Lightning */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  8 /* Wind */,
-  5 /* LightRain */,
-  2 /* MostlyCloudy */,
-  5 /* LightRain */
-];
-weatherSunniness[2 /* Hot */][2 /* Verdant */] = [
-  0 /* Clear */,
-  9 /* Lightning */,
-  5 /* LightRain */,
-  1 /* PartlyCloudy */,
-  5 /* LightRain */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  10 /* Tornado */,
-  8 /* Wind */,
-  5 /* LightRain */,
-  1 /* PartlyCloudy */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  5 /* LightRain */,
-  5 /* LightRain */,
-  5 /* LightRain */,
-  3 /* Cloudy */,
-  4 /* Fog */,
-  0 /* Clear */,
-  3 /* Cloudy */,
-  8 /* Wind */,
-  8 /* Wind */,
-  0 /* Clear */,
-  0 /* Clear */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  6 /* HeavyRain */,
-  3 /* Cloudy */,
-  6 /* HeavyRain */,
-  1 /* PartlyCloudy */,
-  6 /* HeavyRain */
-];
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer5] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightWind) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer7] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.summer9] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_warm5] = { fx: availableEffects.StormClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.Hail, availableEffects.StormClouds) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall3] = { fx: joinEffects(availableEffects.LightFog, availableEffects.BlusterRain) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_cool2] = { fx: availableEffects.LightFog };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter3] = { fx: availableEffects.WhiteoutSnow };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter4] = { fx: availableEffects.BlusterSnow };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter5] = { fx: availableEffects.LightSnow };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter7] = { fx: availableEffects.ModerateClouds };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[0 /* Cold */][0 /* Barren */][descriptionCells.winter9] = { fx: availableEffects.BlusterSnow };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer5] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightWind) };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer6] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer7] = { fx: availableEffects.HeavyRain };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.summer9] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_warm5] = { fx: availableEffects.StormClouds };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.Hail, availableEffects.StormClouds) };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall3] = { fx: availableEffects.RollingFog };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_cool1] = { fx: availableEffects.ModerateClouds };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_cool2] = { fx: availableEffects.HeavyFog };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter3] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter4] = { fx: availableEffects.Sleet };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter5] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter7] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[0 /* Cold */][1 /* Modest */][descriptionCells.winter9] = { fx: availableEffects.BlusterSnow };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer3] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightRain) };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer5] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer6] = { fx: availableEffects.ModerateRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer7] = { fx: availableEffects.HeavyRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.summer9] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_warm2] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_warm5] = { fx: availableEffects.ModerateRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.Hail, availableEffects.StormClouds) };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall3] = { fx: availableEffects.RollingFog };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall6] = { fx: availableEffects.ModerateRain };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.BlusterRain, joinEffects(availableEffects.StormClouds, availableEffects.Lightning)) };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_cool1] = { fx: availableEffects.ModerateClouds };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_cool2] = { fx: availableEffects.HeavyFog };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter3] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter4] = { fx: availableEffects.Sleet };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter5] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter7] = { fx: availableEffects.HeavySnow };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[0 /* Cold */][2 /* Verdant */][descriptionCells.winter9] = { fx: availableEffects.ModerateSnow };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer5] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightWind) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer7] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.summer9] = { fx: availableEffects.Wildfire };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_warm5] = { fx: availableEffects.StormClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.HeavyRain, availableEffects.Overcast) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall3] = { fx: joinEffects(availableEffects.LightFog, availableEffects.BlusterRain) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_cool2] = { fx: availableEffects.LightFog };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter2] = { fx: availableEffects.ModerateSnow };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter4] = { fx: joinEffects(availableEffects.LightRain, availableEffects.ModerateWind) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter5] = { fx: availableEffects.LightSnow };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter7] = { fx: availableEffects.ModerateClouds };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[1 /* Temperate */][0 /* Barren */][descriptionCells.winter9] = { fx: availableEffects.BlusterSnow };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer5] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightWind) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer6] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer7] = { fx: availableEffects.HeavyRain };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.summer9] = { fx: joinEffects(availableEffects.StormClouds, joinEffects(availableEffects.Hail, joinEffects(availableEffects.HeavyWind, availableEffects.Lightning))) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_warm5] = { fx: availableEffects.StormClouds };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.Hail, availableEffects.StormClouds) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall3] = { fx: availableEffects.RollingFog };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_cool1] = { fx: availableEffects.ModerateClouds };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_cool2] = { fx: availableEffects.HeavyFog };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter3] = { fx: availableEffects.HeavySnow };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter4] = { fx: availableEffects.Sleet };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter5] = { fx: availableEffects.HeavySnow };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter7] = { fx: availableEffects.HeavySnow };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[1 /* Temperate */][1 /* Modest */][descriptionCells.winter9] = { fx: availableEffects.BlusterSnow };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer3] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightRain) };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer5] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer6] = { fx: availableEffects.ModerateRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer7] = { fx: availableEffects.HeavyRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.summer9] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_warm2] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_warm5] = { fx: availableEffects.ModerateRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.Hail, availableEffects.StormClouds) };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall3] = { fx: availableEffects.RollingFog };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall6] = { fx: availableEffects.ModerateRain };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.BlusterRain, joinEffects(availableEffects.StormClouds, availableEffects.Lightning)) };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_cool1] = { fx: availableEffects.ModerateClouds };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_cool2] = { fx: availableEffects.HeavyFog };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter3] = { fx: availableEffects.HeavySnow };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter4] = { fx: availableEffects.Sleet };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter5] = { fx: availableEffects.HeavySnow };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter7] = { fx: availableEffects.HeavySnow };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[1 /* Temperate */][2 /* Verdant */][descriptionCells.winter9] = { fx: availableEffects.ModerateSnow };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer2] = { fx: availableEffects.DustStorm };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer5] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightWind) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer7] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.summer9] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_warm5] = { fx: availableEffects.StormClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.HeavyRain, availableEffects.Overcast) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall3] = { fx: joinEffects(availableEffects.LightFog, availableEffects.BlusterRain) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_cool2] = { fx: availableEffects.LightFog };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter3] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter4] = { fx: joinEffects(availableEffects.LightRain, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter5] = { fx: availableEffects.BlusterRain };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter7] = { fx: availableEffects.ModerateClouds };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[2 /* Hot */][0 /* Barren */][descriptionCells.winter9] = { fx: joinEffects(availableEffects.BlusterRain, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer2] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer5] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightWind) };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer6] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer7] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.summer9] = { fx: availableEffects.Wildfire };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_warm5] = { fx: availableEffects.StormClouds };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_warm6] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall3] = { fx: availableEffects.RollingFog };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall6] = { fx: availableEffects.ModerateClouds };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.Lightning) };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_cool1] = { fx: availableEffects.ModerateClouds };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_cool2] = { fx: availableEffects.HeavyFog };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter3] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter4] = { fx: availableEffects.ModerateRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter5] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter7] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[2 /* Hot */][1 /* Modest */][descriptionCells.winter9] = { fx: joinEffects(availableEffects.LightRain, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer1] = { fx: availableEffects.LightWind };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer2] = { fx: joinEffects(availableEffects.Overcast, availableEffects.BlusterWind) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer3] = { fx: joinEffects(availableEffects.LightClouds, availableEffects.LightRain) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer4] = { fx: availableEffects.LightClouds };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer5] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer6] = { fx: availableEffects.ModerateRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer7] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.summer9] = { fx: joinEffects(availableEffects.StormClouds, availableEffects.HeavyRain) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_warm1] = { fx: availableEffects.LightWind };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_warm2] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_warm3] = { fx: availableEffects.LightClouds };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_warm5] = { fx: availableEffects.ModerateRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_warm6] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall1] = { fx: availableEffects.ModerateWind };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall2] = { fx: availableEffects.Overcast };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall3] = { fx: availableEffects.RollingFog };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall5] = { fx: availableEffects.LightRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall6] = { fx: availableEffects.ModerateRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall7] = { fx: joinEffects(availableEffects.BlusterRain, joinEffects(availableEffects.StormClouds, availableEffects.Lightning)) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_cool1] = { fx: availableEffects.ModerateClouds };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_cool2] = { fx: availableEffects.HeavyFog };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_cool4] = { fx: availableEffects.StormClouds };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_cool5] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.springfall_cool6] = { fx: availableEffects.HeavyWind };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter3] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter4] = { fx: joinEffects(availableEffects.ModerateRain, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter5] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter6] = { fx: joinEffects(availableEffects.Overcast, availableEffects.ModerateWind) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter7] = { fx: availableEffects.HeavyRain };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter8] = { fx: joinEffects(availableEffects.Overcast, availableEffects.LightClouds) };
-weatherOptions[2 /* Hot */][2 /* Verdant */][descriptionCells.winter9] = { fx: joinEffects(availableEffects.ModerateRain, availableEffects.ModerateWind) };
 
 // src/weather/WeatherData.ts
 var Icons = { Fall: "fall", Winter: "winter", Spring: "spring", Summer: "summer" };
@@ -2356,9 +147,10 @@ var WeatherData = class {
   // number of the cell in the hex flower
   temperature;
   // the temperature (with random variation) in F
-  nightCity = null;
   manualOnly;
   // was this set manually to an invalid local weather... if yes, the next generation will reset to a starting point
+  nightCity = null;
+  // Night City Edition: the DLC result for this date (authoritative when present)
   constructor(date, season, humidity, climate, hexFlowerCell, temperature) {
     this.date = date;
     this.season = season;
@@ -2370,16 +162,18 @@ var WeatherData = class {
   }
   // getters
   get simpleCalendarSeason() {
-    const icon = this.date?.currentSeason?.icon || "";
+    const icon2 = this.date?.currentSeason?.icon || "";
     const seasons = {
       [Icons.Fall]: 2 /* Fall */,
       [Icons.Winter]: 3 /* Winter */,
       [Icons.Spring]: 0 /* Spring */,
       [Icons.Summer]: 1 /* Summer */
     };
-    return seasons[icon] !== void 0 ? seasons[icon] : null;
+    return seasons[icon2] !== void 0 ? seasons[icon2] : null;
   }
   getTemperature = (useCelsius) => {
+    if (this.nightCity)
+      return useCelsius ? `${this.nightCity.celsius}\xB0C` : `${this.nightCity.celsius}\xB0C (${this.nightCity.fahrenheit}\xB0F)`;
     if (this.temperature === null)
       return "";
     if (useCelsius)
@@ -2387,107 +181,27 @@ var WeatherData = class {
     else
       return this.temperature + "\xB0F";
   };
-  getDescription = () => {
-    if (this.nightCity) return this.nightCity.condition;
-    if (this.climate == null || this.humidity == null || this.hexFlowerCell == null)
-      return "";
-    return weatherDescriptions[this.climate][this.humidity][this.hexFlowerCell];
-  };
-  /** makes sure the climate, humidity, and cell are valid */
-  static validateWeatherParameters = (climate, humidity, hexFlowerCell) => {
-    if (climate == null || !Object.values(Climate).includes(climate))
-      return false;
-    if (humidity == null || !Object.values(Humidity).includes(humidity))
-      return false;
-    if (hexFlowerCell == null || !/^\d+$/.test(hexFlowerCell) || hexFlowerCell < 0 || hexFlowerCell > 36)
-      return false;
-    return true;
-  };
-};
-
-// src/applications/CustomMessageSettingsApplication.ts
-var NUM_CLIMATES = 3;
-var NUM_HUMIDITY = 3;
-var NUM_WEATHER = 37;
-var CustomMessageSettingsApplication = class extends FormApplication {
-  _flattenedDescriptions = [];
-  constructor(object, options) {
-    super(object, options);
-    const climates = [
-      localize("options.climate.cold"),
-      localize("options.climate.temperate"),
-      localize("options.climate.hot")
-    ];
-    const humidities = [
-      localize("options.humidity.barren"),
-      localize("options.humidity.modest"),
-      localize("options.humidity.verdant")
-    ];
-    for (let c = 0; c < weatherDescriptions.length; c++) {
-      for (let h = 0; h < weatherDescriptions[c].length; h++) {
-        for (let d = 0; d < weatherDescriptions[c][h].length; d++) {
-          this._flattenedDescriptions.push({
-            climate: climates[c],
-            climateId: c,
-            humidity: humidities[h],
-            humidityId: h,
-            description: weatherDescriptions[c][h][d],
-            descriptionId: d,
-            currentText: ""
-          });
-        }
-      }
-    }
-  }
-  // window options; called by parent class
-  static get defaultOptions() {
-    const options = super.defaultOptions;
-    options.template = `modules/${module_default.id}/templates/custom-message-settings.hbs`;
-    return options;
-  }
-  async getData() {
-    const currentText = ModuleSettings.get("customChatMessages" /* customChatMessages */);
-    for (let i = 0; i < this._flattenedDescriptions.length; i++) {
-      this._flattenedDescriptions[i].currentText = currentText[this._flattenedDescriptions[i].climateId][this._flattenedDescriptions[i].humidityId][this._flattenedDescriptions[i].descriptionId];
-    }
-    return {
-      weatherDescriptions: this._flattenedDescriptions
-    };
-  }
-  async _updateObject(_event, formData) {
-    const chatMessages = new Array(NUM_CLIMATES).fill("").map(() => new Array(NUM_HUMIDITY).fill("").map(() => new Array(NUM_WEATHER).fill("")));
-    for (let i = 0; i < this._flattenedDescriptions.length; i++) {
-      chatMessages[this._flattenedDescriptions[i].climateId][this._flattenedDescriptions[i].humidityId][this._flattenedDescriptions[i].descriptionId] = formData["v-" + i];
-    }
-    await ModuleSettings.set("customChatMessages" /* customChatMessages */, chatMessages);
-  }
+  /** v0.3.12: Night City weather only (the upstream hex-flower descriptions were removed). */
+  getDescription = () => this.nightCity?.condition ?? "";
 };
 
 // src/settings/ModuleSettings.ts
+var label = (text) => /^[\w.]+$/.test(text) ? localize(text) : text;
 var ModuleSettings = class _ModuleSettings {
   static isSettingValueEmpty(setting) {
     return Object.keys(setting).length === 0 || setting === null || setting === void 0;
   }
   static get(setting) {
-    if (!game.settings.settings.has(`${module_default.id}.${setting}`)) return void 0;
+    if (!game.settings?.settings?.has(`${module_default.id}.${setting}`))
+      return void 0;
     if (setting === "lastWeatherData" /* lastWeatherData */) {
       const loaded = game.settings.get(module_default.id, setting);
-      if (loaded) {
-        if (!WeatherData.validateWeatherParameters(loaded.climate, loaded.humidity, loaded.hexFlowerCell)) {
-          return null;
-        } else {
-          return new WeatherData(loaded.date, loaded.season, loaded.humidity, loaded.climate, loaded.hexFlowerCell, loaded.temperature);
-        }
-      } else {
-        return null;
+      if (loaded?.nightCity) {
+        const restored = new WeatherData(loaded.date, loaded.season, null, null, null, loaded.nightCity.fahrenheit);
+        restored.nightCity = foundry.utils.deepClone(loaded.nightCity);
+        return restored;
       }
-    } else if (setting === "forecasts" /* forecasts */) {
-      const loaded = game.settings.get(module_default.id, setting);
-      const cleaned = {};
-      for (const key in loaded) {
-        cleaned[key] = new Forecast(loaded[key].timestamp, loaded[key].climate, loaded[key].humidity, loaded[key].hexFlowerCell);
-      }
-      return cleaned;
+      return null;
     } else {
       if (game.settings.get(module_default.id, setting) instanceof Boolean) {
         return game.settings.get(module_default.id, setting).valueOf();
@@ -2520,16 +234,7 @@ var ModuleSettings = class _ModuleSettings {
     //     icon: "fa fa-calendar",
     //     type: WeatherApplication,
     // },
-    {
-      settingID: "mySettingsMenu",
-      name: "settings.customWeather",
-      label: "swr.settings.customWeatherButton",
-      // localized by Foundry
-      hint: "settings.customWeatherHelp",
-      icon: "fas fa-bars",
-      // A Font Awesome icon used in the submenu button
-      type: CustomMessageSettingsApplication
-    }
+    // Upstream 'custom chat messages per climate/humidity/hex cell' menu removed: those cells don't exist in Night City Edition
   ];
   // these are local menus (shown at top)
   static localMenuParams = [];
@@ -2605,11 +310,17 @@ var ModuleSettings = class _ModuleSettings {
       type: Boolean
     },
     {
-      settingID: "useForecasts" /* useForecasts */,
-      name: "settings.useForecasts",
-      hint: "settings.useForecastsHelp",
+      settingID: "nightCityFreeze" /* nightCityFreeze */,
+      name: "Freeze displayed weather",
+      hint: "While on, the displayed weather and visual effects stay unchanged when the date moves. Nothing is rolled or saved. (Pause Generation, in the weather window, instead stops new rolls but still restores saved dates.)",
+      default: false,
+      type: Boolean
+    },
+    {
+      settingID: "overcastFX" /* overcastFX */,
+      name: "Overcast fog effect",
+      hint: "Show the GM's light fog preset on Overcast days. Turn off for no Overcast visual.",
       default: true,
-      requiresReload: true,
       type: Boolean
     }
   ];
@@ -2619,7 +330,7 @@ var ModuleSettings = class _ModuleSettings {
       settingID: "useCelsius" /* useCelsius */,
       name: "settings.useCelsius",
       hint: "settings.useCelsiusHelp",
-      default: false,
+      default: true,
       type: Boolean
     },
     {
@@ -2642,25 +353,14 @@ var ModuleSettings = class _ModuleSettings {
       settingID: "soundVolume" /* soundVolume */,
       name: "settings.soundVolume",
       hint: "settings.soundVolumeHelp",
-      default: 0.5,
+      default: 30,
+      // v0.3.4: was 0.5 on a 0-100 scale, i.e. almost silent
       requiresReload: true,
-      type: new foundry.data.fields.NumberField({ nullable: false, min: 0, max: 100, step: 1, initial: 50 })
+      type: new foundry.data.fields.NumberField({ nullable: false, min: 0, max: 100, step: 1, initial: 30 })
     }
   ];
   // these are globals only used internally
   static internalParams = [
-    {
-      settingID: "activeFXMParticleEffects" /* activeFXMParticleEffects */,
-      name: "Active FX particle effects",
-      type: Array,
-      default: []
-    },
-    {
-      settingID: "activeFXMFilterEffects" /* activeFXMFilterEffects */,
-      name: "Active FX filter effects",
-      type: Array,
-      default: []
-    },
     {
       settingID: "lastWeatherData" /* lastWeatherData */,
       name: "Last weather data",
@@ -2680,38 +380,20 @@ var ModuleSettings = class _ModuleSettings {
       default: true
     },
     {
-      settingID: "biome" /* biome */,
-      name: "Last biome",
-      type: String,
-      default: ""
-    },
-    {
-      settingID: "climate" /* climate */,
-      name: "Last climate",
-      type: Number,
-      default: 0
-    },
-    {
-      settingID: "humidity" /* humidity */,
-      name: "Last humidity",
-      type: Number,
-      default: 0
-    },
-    {
       settingID: "manualPause" /* manualPause */,
       name: "Manual pause",
       type: Boolean,
       default: false
     },
     {
-      settingID: "customChatMessages" /* customChatMessages */,
-      name: "Custom chat messages",
-      type: Array,
-      default: new Array(Object.keys(Climate).length / 2).fill("").map(() => new Array(Object.keys(Humidity).length / 2).fill("").map(() => new Array(37).fill("")))
+      settingID: "nightCityRecords" /* nightCityRecords */,
+      name: "Night City date records",
+      type: Object,
+      default: {}
     },
     {
-      settingID: "forecasts" /* forecasts */,
-      name: "Forecasts",
+      settingID: "records" /* legacyRecords */,
+      name: "Night City prototype records (migrated)",
       type: Object,
       default: {}
     },
@@ -2753,8 +435,8 @@ var ModuleSettings = class _ModuleSettings {
       const { settingID, ...settings } = _ModuleSettings.menuParams[i];
       _ModuleSettings.registerMenu(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : "",
-        hint: settings.hint ? localize(settings.hint) : "",
+        name: settings.name ? label(settings.name) : "",
+        hint: settings.hint ? label(settings.hint) : "",
         restricted: true
       });
     }
@@ -2762,8 +444,8 @@ var ModuleSettings = class _ModuleSettings {
       const { settingID, ...settings } = _ModuleSettings.localMenuParams[i];
       _ModuleSettings.registerMenu(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : "",
-        hint: settings.hint ? localize(settings.hint) : "",
+        name: settings.name ? label(settings.name) : "",
+        hint: settings.hint ? label(settings.hint) : "",
         restricted: false
       });
     }
@@ -2771,8 +453,8 @@ var ModuleSettings = class _ModuleSettings {
       const { settingID, ...settings } = _ModuleSettings.displayParams[i];
       _ModuleSettings.register(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : "",
-        hint: settings.hint ? localize(settings.hint) : "",
+        name: settings.name ? label(settings.name) : "",
+        hint: settings.hint ? label(settings.hint) : "",
         scope: "world",
         config: true
       });
@@ -2781,8 +463,8 @@ var ModuleSettings = class _ModuleSettings {
       const { settingID, ...settings } = _ModuleSettings.localDisplayParams[i];
       _ModuleSettings.register(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : "",
-        hint: settings.hint ? localize(settings.hint) : "",
+        name: settings.name ? label(settings.name) : "",
+        hint: settings.hint ? label(settings.hint) : "",
         scope: "client",
         config: true
       });
@@ -2833,6 +515,19 @@ var VersionUtils = class {
   }
 };
 
+// src/utils/log.ts
+var messagePrefix = `${id} | `;
+function log(force, ...args) {
+  try {
+    const isDebugging = game.modules.get("_dev-mode")?.api?.getPackageDebugValue(id) || false;
+    if (force || isDebugging) {
+      console.log(messagePrefix, ...args);
+    }
+  } catch (e) {
+    console.log("ERROR IN LOG FUNCTION:" + e);
+  }
+}
+
 // src/window/windowDrag.ts
 var WindowDrag = class {
   _parent;
@@ -2860,965 +555,743 @@ var WindowDrag = class {
   }
 };
 
-// src/weather/manualWeather.ts
-var manualOptionsBySeason = {
-  [0 /* Spring */]: {
-    [0 /* Cold */]: {
-      [0 /* Barren */]: [
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool1 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall3 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall4 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm4 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    },
-    [1 /* Temperate */]: {
-      [0 /* Barren */]: [
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool1 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm4 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm4 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm2 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall6 },
-        // steady rain
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm5 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    },
-    [2 /* Hot */]: {
-      [0 /* Barren */]: [
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool1 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm4 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm4 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm2 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall6 },
-        // steady rain
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm5 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
+// src/conditions/weatherConditions.mjs
+var MODULE_ID = "simple-weather-night-city";
+var SYSTEM_ID = "cyberpunk-red-core";
+var STATUS_PREFIX = "swnc-";
+var ITEM_PACK = "weather-conditions";
+var TABLE_PACK = "weather-tables";
+var ICON_PATH = `modules/${MODULE_ID}/icons/conditions`;
+var SYSTEM_VERSION = "v0.92.4";
+var CORE_VERSION = "12.343";
+var CPR_UUID = Object.freeze({
+  foreignObject: `Compendium.${SYSTEM_ID}.core_critical-injuries-body.Item.xTQ2T50UGNY8DrHl`,
+  damagedEye: `Compendium.${SYSTEM_ID}.core_critical-injuries-head.Item.qoegLCfpEOQifeZq`,
+  damagedEar: `Compendium.${SYSTEM_ID}.core_critical-injuries-head.Item.qRkCxq0KTuBnw2wj`
+});
+var cpr = (pack, id2, label2) => `@UUID[Compendium.${SYSTEM_ID}.${pack}.Item.${id2}]{${label2}}`;
+var LINK = {
+  foreignObject: cpr("core_critical-injuries-body", "xTQ2T50UGNY8DrHl", "Foreign Object"),
+  damagedEye: cpr("core_critical-injuries-head", "qoegLCfpEOQifeZq", "Damaged Eye"),
+  damagedEar: cpr("core_critical-injuries-head", "qRkCxq0KTuBnw2wj", "Damaged Ear"),
+  vialOfPoison: cpr("core_gear", "gaGUmTGViuxZ4mqR", "Vial of Poison"),
+  vialOfBiotoxin: cpr("core_gear", "tr7G2kdlPBTvyTON", "Vial of Biotoxin"),
+  antiSmogMask: cpr("core_gear", "LTxStSIeRegbtZpd", "Anti-Smog Breathing Mask"),
+  radiationSuit: cpr("core_gear", "88mkKO3YUWfSOGoD", "Radiation Suit"),
+  nasalFilters: cpr("core_cyberware", "1vcWKBzXQuBkJ3Dl", "Nasal Filters"),
+  flashbang: cpr("core_ammo", "e8gDMbdK1oPKwhqW", "Grenade (Flashbang)"),
+  umbrella: cpr("dlc_night-city-weather", "qLpYhxmPD1u2lMG8", "Umbrella"),
+  tacticalUmbrella: cpr("dlc_night-city-weather", "pNkckh9tZBwSBxA2", "Tactical Umbrella"),
+  waterproofLining: cpr("dlc_night-city-weather", "mfPOgdF9AABuAwWa", "Waterproof Jacket Lining"),
+  coldLining: cpr("dlc_night-city-weather", "ajAbsPsSmQxsBbKn", "Cold-Weather Jacket Lining"),
+  hotLining: cpr("dlc_night-city-weather", "gIAmp0pgALSAz3c2", "Hot-Weather Jacket Lining")
+};
+function stableId(seed) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let h1 = 2166136261, h2 = 16777619;
+  let out = "";
+  for (let round = 0; out.length < 16; round++) {
+    for (const ch of `${seed}#${round}`) {
+      h1 = Math.imul(h1 ^ ch.charCodeAt(0), 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ ch.charCodeAt(0), 2246822519) >>> 0;
     }
-  },
-  [1 /* Summer */]: {
-    [0 /* Cold */]: {
-      [0 /* Barren */]: [
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer3 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer5 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer6 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer1 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer2 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer3 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer5 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer1 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer2 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer6 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer1 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer4 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer5 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer6 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    },
-    [1 /* Temperate */]: {
-      [0 /* Barren */]: [
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer3 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer4 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer6 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer1 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer3 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer4 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer1 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer6 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer1 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer4 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer9 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer2 },
-        // dark storm clouds
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer5 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer6 },
-        // steady rain
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    },
-    [2 /* Hot */]: {
-      [0 /* Barren */]: [
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer3 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer5 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer6 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer3 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer5 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer2 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer6 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer1 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer4 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall2 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer2 },
-        // dark storm clouds
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer5 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer6 },
-        // steady rain
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    }
-  },
-  // copied from spring below
-  [2 /* Fall */]: {
-    [0 /* Cold */]: {
-      [0 /* Barren */]: [],
-      [1 /* Modest */]: [],
-      [2 /* Verdant */]: []
-    },
-    [1 /* Temperate */]: {
-      [0 /* Barren */]: [],
-      [1 /* Modest */]: [],
-      [2 /* Verdant */]: []
-    },
-    [2 /* Hot */]: {
-      [0 /* Barren */]: [],
-      [1 /* Modest */]: [],
-      [2 /* Verdant */]: []
-    }
-  },
-  [3 /* Winter */]: {
-    [0 /* Cold */]: {
-      [0 /* Barren */]: [
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter8 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter7 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter6 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall3 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter4 },
-        // light snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter6 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter6 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter9 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter3 },
-        // clear sky
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter8 },
-        // gray skies
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter6 },
-        // windy
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    },
-    [1 /* Temperate */]: {
-      [0 /* Barren */]: [
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter3 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter8 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter4 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.summer7 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter8 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter9 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall5 },
-        // steady rain
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter4 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter9 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter5 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter8 },
-        // gray skies
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm1 },
-        // windy
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool4 },
-        // dark storm clouds
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm2 },
-        // light rain
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall6 },
-        // steady rain
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter4 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter5 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    },
-    [2 /* Hot */]: {
-      [0 /* Barren */]: [
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter6 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter6 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter4 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // steady rain
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy rain
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter9 },
-        // heavy snow
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [1 /* Modest */]: [
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter6 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter6 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.summer7 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter4 },
-        // steady rain
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter5 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 2 /* Hot */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 1 /* Modest */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ],
-      [2 /* Verdant */]: [
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter1 },
-        // clear sky
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm3 },
-        // light clouds
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter6 },
-        // gray skies
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter6 },
-        // windy
-        { climate: 2 /* Hot */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_warm5 },
-        // dark storm clouds
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm2 },
-        // light rain
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter4 },
-        // steady rain
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter5 },
-        // heavy rain
-        { climate: 1 /* Temperate */, humidity: 0 /* Barren */, hexCell: descriptionCells.springfall_cool2 },
-        // light fog
-        { climate: 0 /* Cold */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall3 },
-        // fog banks
-        { climate: 2 /* Hot */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_cool2 },
-        // heavy fog
-        { climate: 0 /* Cold */, humidity: 0 /* Barren */, hexCell: descriptionCells.winter5 },
-        // light snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.winter9 },
-        // moderate snow, windy
-        { climate: 0 /* Cold */, humidity: 1 /* Modest */, hexCell: descriptionCells.winter3 },
-        // heavy snow
-        { climate: 1 /* Temperate */, humidity: 2 /* Verdant */, hexCell: descriptionCells.springfall_warm6 }
-        // hail
-      ]
-    }
+    out += chars[h1 % 62] + chars[h2 % 62] + chars[(h1 >>> 8) % 62] + chars[(h2 >>> 8) % 62];
   }
+  return out.slice(0, 16);
+}
+var TABLE_IDS = Object.freeze({ bloodRain: stableId("table:blood-rain"), lightning: stableId("table:lightning-strikes") });
+var TABLE_NAMES = Object.freeze({ bloodRain: "Blood Rain", lightning: "Lightning Strikes" });
+var tableUuid = (key) => `Compendium.${MODULE_ID}.${TABLE_PACK}.RollTable.${TABLE_IDS[key]}`;
+var REF_DEX_SKILLS = Object.freeze([
+  "Archery",
+  "Autofire",
+  "Drive Land Vehicle",
+  "Handgun",
+  "Heavy Weapons",
+  "Pilot Air Vehicle",
+  "Pilot Sea Vehicle",
+  "Riding",
+  "Shoulder Arms",
+  "Athletics",
+  "Brawling",
+  "Contortionist",
+  "Dance",
+  "Evasion",
+  "Martial Arts",
+  "Melee Weapon",
+  "Stealth",
+  "Martial Arts (Aikido)",
+  "Martial Arts (Judo)",
+  "Martial Arts (Karate)",
+  "Martial Arts (Taekwondo)"
+]);
+function cprSlugify(name) {
+  const initialSplit = name.split(" ").join("");
+  const orCaseSplit = initialSplit.split("/").join("Or");
+  const parenCaseSplit = initialSplit.split("(").join("").split(")").join("");
+  const andCaseSplit = initialSplit.split("/").join("And").split("&").join("And");
+  const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  if (["Conceal/Reveal Object", "Paint/Draw/Sculpt", "Resist Torture/Drugs"].includes(name)) return lower(orCaseSplit);
+  if (name === "Language (Streetslang)") return lower(parenCaseSplit);
+  return lower(andCaseSplit);
+}
+var escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+var icon = (cls) => `<i class="fas ${cls}"></i>`;
+var tableButtonHtml = (key) => `<button type="button" class="ncw-btn" data-ncw-table="${key}">${icon("fa-dice-d6")} Roll on ${TABLE_NAMES[key]} table</button>`;
+var damageRollButtonHtml = (damageId) => `<button type="button" class="ncw-btn" data-ncw-damage-roll="${damageId}">${icon("fa-bolt")} Roll ${DAMAGE[damageId].formula} ${escapeHtml(DAMAGE[damageId].label)}</button>`;
+var EXPOSURE = "<p><b>Exposure (CP:R p.181):</b> without proper equipment for the environment, take [[/r 1d6]] damage directly to HP at the end of each day of exposure. While exposed, the character can't heal naturally, even if Stabilized.</p>";
+var POISON = `treat them as exposed to a ${LINK.vialOfPoison}: DV13 Resist Torture/Drugs Check, or take [[/r 2d6]] damage directly to HP (armor doesn't apply)`;
+var FILTERS = `${LINK.nasalFilters}, an ${LINK.antiSmogMask} or a similar device`;
+var EXPOSURE_BRIEF = "<p><b>Exposure:</b> [[/r 1d6]] direct to HP per day unprotected; no natural healing.</p>";
+var ACID = `For each full minute in the rain without protection, ablate all worn armor by 1 SP. An ${LINK.umbrella}, ${LINK.tacticalUmbrella} or ${LINK.waterproofLining} negates this.`;
+var ARMOR_INCREASE = (n) => `<p>Any existing armor penalty to REF, DEX and MOVE increases by ${n}: drop <b>Armor Penalty Increase +${n}</b> on characters wearing armor with a penalty.</p>`;
+var REMOVE = "<p><i>Remove: click its icon in the Token HUD, or delete it from the Critical Injuries list.</i></p>";
+var penaltyBrief = (n) => `<b>${n} REF/DEX checks</b>`;
+var penaltyText = (n) => `<p><b>${n} to all REF and DEX Skill Checks</b> (applied automatically, including attacks with REF/DEX weapon skills).</p>`;
+var CONDITIONS = Object.freeze([
+  {
+    key: "light-rain",
+    name: "Light Rain/Sleet",
+    icon: "light-rain",
+    penalty: -1,
+    chat: `<p>Slick surfaces.</p>`,
+    text: "<p>Slick surfaces; visibility isn't reduced.</p>"
+  },
+  {
+    key: "heavy-rain",
+    name: "Heavy Rain/Sleet",
+    icon: "heavy-rain",
+    penalty: -2,
+    chat: `<p>Slick surfaces; reduced visibility.</p>`,
+    text: "<p>Slick surfaces and reduced visibility.</p>"
+  },
+  {
+    key: "acid-rain",
+    name: "Acid Rain",
+    icon: "acid-rain",
+    penalty: 0,
+    chat: `<p>Unprotected: all worn armor ablates 1 SP per full minute.</p>`,
+    text: `<p>${ACID}</p>`
+  },
+  {
+    key: "blood-rain",
+    name: "Blood Rain",
+    icon: "blood-rain",
+    penalty: -1,
+    chat: `<p>Once per storm: %TABLE:bloodRain%</p><p><b>1-3:</b> as Acid Rain. <b>4-6:</b> biotoxin each minute: DV15 Resist Torture/Drugs or [[/r 3d6]] direct to HP.</p>`,
+    text: `<p>Roll once for this storm: %TABLE:bloodRain%</p><ul><li><b>1-3:</b> acts like Acid Rain (and smells worse). ${ACID}</li><li><b>4-6:</b> once per minute, anyone exposed without protection is treated as dosed with a ${LINK.vialOfBiotoxin}: DV15 Resist Torture/Drugs Check, or take [[/r 3d6]] damage directly to HP (armor doesn't apply). An umbrella or ${LINK.waterproofLining} gives +2 to that Check.</li></ul>`,
+    checks: ["biotoxin"]
+  },
+  {
+    key: "ash-storm",
+    name: "Ash Storm",
+    icon: "ash-storm",
+    penalty: -2,
+    chat: `<p>After 1 min unfiltered: DV13 Resist Torture/Drugs or [[/r 2d6]] direct to HP, plus ${LINK.foreignObject} (no Bonus Damage; untreatable until out of the storm).</p>`,
+    text: `<p>After more than one minute in the storm without ${FILTERS}, ${POISON}. They also suffer the ${LINK.foreignObject} Critical Injury, without its Bonus Damage. It can't be treated until they're out of the storm.</p>`,
+    checks: ["poison-ash"]
+  },
+  {
+    key: "dust-storm",
+    name: "Dust Storm",
+    icon: "dust-storm",
+    penalty: -2,
+    chat: `<p>After 5 min unfiltered: ${LINK.foreignObject} (no Bonus Damage; untreatable until out of the storm).</p>`,
+    text: `<p>After more than five minutes in the storm without ${FILTERS}, apply the ${LINK.foreignObject} Critical Injury, without its Bonus Damage. It can't be treated until they're out of the storm.</p>`
+  },
+  {
+    key: "inversion-smog",
+    name: "Inversion Smog",
+    icon: "inversion-smog",
+    penalty: -4,
+    chat: `<p>After 1 min unfiltered: DV13 Resist Torture/Drugs or [[/r 2d6]] direct to HP.</p>`,
+    text: `<p>After more than one minute in the smog without ${FILTERS}, ${POISON}.</p>`,
+    checks: ["poison-smog"]
+  },
+  {
+    key: "deadly-thunderstorm",
+    name: "Deadly Thunderstorm",
+    icon: "thunderstorm",
+    penalty: -2,
+    chat: `<p>Every 10 min: %TABLE:lightning%</p><p><b>4-6:</b> hits the tallest structure, else the tallest character or one holding a two-handed metal weapon (and anyone touching them): [[/r 6d6]] to the body + ${LINK.flashbang} (DV15 or ${LINK.damagedEye} & ${LINK.damagedEar}, 1 min).</p>`,
+    text: `<p>Once per ten-minute period: %TABLE:lightning%</p><ul><li><b>1-3:</b> the lightning strikes far away.</li><li><b>4-6:</b> it strikes the tallest nearby structure or natural feature. If there's none, it strikes the tallest character or a character holding a two-handed metal weapon (and anyone they're touching): [[/r 6d6]] damage to the body, and the strike counts as a ${LINK.flashbang} centred on them (DV15 Resist Torture/Drugs or ${LINK.damagedEye} and ${LINK.damagedEar} for 1 minute).</li></ul>`,
+    checks: ["flashbang"],
+    rolls: ["lightning"]
+  },
+  {
+    key: "radioactive-windstorm",
+    name: "Radioactive Windstorm",
+    icon: "radiation",
+    penalty: 0,
+    chat: `<p>Bursts last [[/r 1d6]] Rounds. Unprotected: high radiation, treated as <b>On Fire (Mild)</b> each Turn (2 direct HP, can't extinguish in the burst); <b>On Fire (Deadly)</b> in extreme heat. Apply from the Token HUD.</p>`,
+    text: `<p>Bursts begin at the GM's discretion and last [[/r 1d6]] Rounds. Anyone without a ${LINK.radiationSuit} or similar is exposed to <b>high level radiation</b> (CP:R p.181).</p><p>Every Turn in the burst they're treated as <b>On Fire (Mild)</b> (CP:R p.180): 2 damage directly to HP at the end of their Turn; armor isn't ablated. They can't use an Action to put themselves out while they remain in the burst. In an extremely hot zone, use <b>On Fire (Deadly)</b> (6 damage) instead. Apply it from the Token HUD (Pneuma Combat Tools).</p>`
+  },
+  {
+    key: "cold-snap",
+    name: "Cold Snap",
+    icon: "cold-snap",
+    penalty: -2,
+    chat: `<p>Below freezing; black ice.</p>${EXPOSURE_BRIEF}`,
+    text: `<p>Below freezing (overrides the rolled temperature); black ice everywhere. ${LINK.coldLining} counts as proper equipment.</p>${EXPOSURE}`
+  },
+  {
+    key: "heat-wave",
+    name: "Heat Wave",
+    icon: "heat-wave",
+    penalty: 0,
+    chat: `<p>Armor penalties +2: <b>Armor Penalty Increase +2</b>.</p>${EXPOSURE_BRIEF}`,
+    text: `<p>Low 100s to 110s \xB0F (overrides the rolled temperature). ${LINK.hotLining} counts as proper equipment.</p>${ARMOR_INCREASE(2)}${EXPOSURE}`
+  },
+  {
+    key: "hot",
+    name: "Hot Temperature",
+    icon: "hot",
+    penalty: 0,
+    chat: `<p>Armor penalties +1: <b>Armor Penalty Increase +1</b>.</p>${EXPOSURE_BRIEF}`,
+    text: `<p>Uncomfortably hot. ${LINK.hotLining} counts as proper equipment.</p>${ARMOR_INCREASE(1)}${EXPOSURE}`
+  },
+  {
+    key: "cold",
+    name: "Cold Temperature",
+    icon: "cold",
+    penalty: 0,
+    chat: `<p>Most of the day outside or unheated:</p>${EXPOSURE_BRIEF}`,
+    text: `<p>Reminder: anyone spending most of the day outside, or inside without heating, without proper protective gear suffers Exposure. ${LINK.coldLining} counts as proper equipment.</p>${EXPOSURE}`
+  },
+  {
+    key: "flooding",
+    name: "Flooding",
+    icon: "flooding",
+    penalty: 0,
+    chat: `<p>Street-level water; basements and tunnels fill. Deep water: other movement.</p>`,
+    text: '<p>Reminder: a few inches of water at street level; basements and tunnels can fill. Wading through deep water uses the "other form of movement" rules (CP:R p.169).</p>'
+  },
+  {
+    key: "blackout",
+    name: "Blackout",
+    icon: "blackout",
+    penalty: 0,
+    chat: `<p>No power without a generator; no Agent calls or Data Pool. Area: [[/r 1d10]] blocks.</p>`,
+    text: "<p>Reminder: no power in buildings without a generator, and Agents can't make calls or reach the Data Pool. Random outage area: [[/r 1d10]] blocks or zones, centred on the crew.</p>"
+  },
+  // ---- Armor penalty support. CPR v0.92.4 already subtracts an equipped armor's penalty from REF/DEX stat, skill and
+  //      attack rolls (roll-time modifier "Armor Penalty (REF)"), but never from MOVE (walk/run use the raw stat).
+  {
+    key: "armor-move-1",
+    name: "Armor Penalty: MOVE -1",
+    icon: "armor-move",
+    penalty: 0,
+    stats: { move: -1 },
+    armor: true,
+    text: "<p>MOVE \u22121 for armor with a \u22121 penalty. Cyberpunk RED already applies the REF and DEX part of the penalty to rolls; it never lowers MOVE, so this item adds that part.</p>"
+  },
+  {
+    key: "armor-move-2",
+    name: "Armor Penalty: MOVE -2",
+    icon: "armor-move",
+    penalty: 0,
+    stats: { move: -2 },
+    armor: true,
+    text: "<p>MOVE \u22122 for armor with a \u22122 penalty (Medium or Heavy Armorjack). Cyberpunk RED already applies the REF and DEX part of the penalty to rolls; it never lowers MOVE, so this item adds that part.</p>"
+  },
+  {
+    key: "armor-move-4",
+    name: "Armor Penalty: MOVE -4",
+    icon: "armor-move",
+    penalty: 0,
+    stats: { move: -4 },
+    armor: true,
+    text: "<p>MOVE \u22124 for armor with a \u22124 penalty (Flak, Metalgear). Cyberpunk RED already applies the REF and DEX part of the penalty to rolls; it never lowers MOVE, so this item adds that part.</p>"
+  },
+  {
+    key: "armor-increase-1",
+    name: "Armor Penalty Increase +1",
+    icon: "armor-heat",
+    penalty: 0,
+    stats: { ref: -1, dex: -1, move: -1 },
+    armor: true,
+    text: `<p>Hot Temperature: an existing armor penalty to REF, DEX and MOVE increases by 1 (REF, DEX and MOVE \u22121). Only for characters wearing armor with a penalty. ${LINK.hotLining} cancels it.</p>`
+  },
+  {
+    key: "armor-increase-2",
+    name: "Armor Penalty Increase +2",
+    icon: "armor-heat",
+    penalty: 0,
+    stats: { ref: -2, dex: -2, move: -2 },
+    armor: true,
+    text: `<p>Heat Wave: an existing armor penalty to REF, DEX and MOVE increases by 2 (REF, DEX and MOVE \u22122). Only for characters wearing armor with a penalty. ${LINK.hotLining} reduces it by 1: use <b>Armor Penalty Increase +1</b> instead.</p>`
+  }
+]);
+var DAMAGE = Object.freeze({
+  "biotoxin": { formula: "3d6", mode: "direct", label: "biotoxin damage", source: "Blood Rain (biotoxin)" },
+  "poison-ash": { formula: "2d6", mode: "direct", label: "poison damage", source: "Ash Storm (poison)" },
+  "poison-smog": { formula: "2d6", mode: "direct", label: "poison damage", source: "Inversion Smog (poison)" },
+  "lightning": { formula: "6d6", mode: "body", label: "lightning damage", source: "Lightning strike" }
+});
+var CHECKS = Object.freeze({
+  "biotoxin": {
+    skill: "Resist Torture/Drugs",
+    dv: 15,
+    source: "Blood Rain (biotoxin)",
+    damage: "biotoxin",
+    fail: "take 3d6 damage directly to HP (armor doesn't apply)",
+    note: ""
+  },
+  "poison-ash": {
+    skill: "Resist Torture/Drugs",
+    dv: 13,
+    source: "Ash Storm (poison)",
+    damage: "poison-ash",
+    fail: "take 2d6 damage directly to HP (armor doesn't apply)",
+    note: ""
+  },
+  "poison-smog": {
+    skill: "Resist Torture/Drugs",
+    dv: 13,
+    source: "Inversion Smog (poison)",
+    damage: "poison-smog",
+    fail: "take 2d6 damage directly to HP (armor doesn't apply)",
+    note: ""
+  },
+  "flashbang": {
+    skill: "Resist Torture/Drugs",
+    dv: 15,
+    source: "Lightning strike (flashbang)",
+    injuries: ["damagedEye", "damagedEar"],
+    fail: "suffer the Damaged Eye and Damaged Ear Critical Injuries for 1 minute",
+    note: ""
+  }
+});
+function requestButtonHtml(checkId) {
+  const c = CHECKS[checkId];
+  if (!c) return "";
+  return `<button type="button" class="ncw-btn ncw-request-check" data-ncw-request="${checkId}">${icon("fa-dice-d10")} Request DV${c.dv} ${c.skill}</button>`;
+}
+var chatButtons = (c) => {
+  const buttons = [...(c.checks ?? []).map(requestButtonHtml), ...(c.rolls ?? []).map(damageRollButtonHtml)];
+  return buttons.length ? `<div class="ncw-checks">${buttons.join("")}</div>` : "";
 };
-manualOptionsBySeason[2 /* Fall */] = manualOptionsBySeason[0 /* Spring */];
-var manualDescriptions = [
-  "Clear sky",
-  "Light clouds",
-  "Gray skies",
-  "Windy",
-  "Storm clouds",
-  "Light rain",
-  "Moderate rain",
-  "Heavy rain",
-  "Light fog",
-  "Fog banks",
-  "Heavy fog",
-  "Light snow",
-  "Moderate snow",
-  "Heavy snow",
-  "Hail"
-];
-var getManualOptionsBySeason = (season, climate, humidity) => {
-  if (season == null || climate == null || humidity === null) return [];
-  return manualOptionsBySeason[season][climate][humidity].map((option, i) => ({
-    value: i.toString(),
-    // TODO - consider an option to show the full descriptions... but note there will be some duplicates
-    //  could rework some of those to give more options, I guess
-    // text: weatherDescriptions[option.climate as number][option.humidity as number][option.hexCell],
-    text: manualDescriptions[i],
-    weather: option,
-    temperature: weatherTemperatures[option.climate][option.humidity][option.hexCell],
-    // calculate validity; valid if climate and humidity match the request and the cell is legit for the season
-    valid: option.climate === climate && option.humidity === humidity && cellValidForSeason(season, option.hexCell)
-  }));
+var checkSucceeds = (total, dv) => Number(total) > Number(dv);
+var INJURY_NAMES = Object.freeze({ damagedEye: "Damaged Eye", damagedEar: "Damaged Ear" });
+function newCheckCard(checkId) {
+  const c = CHECKS[checkId];
+  if (!c) return null;
+  return { v: 1, checkId, damageId: c.damage ?? null, rows: [] };
+}
+function newDamageCard(damageId, damage, name = "") {
+  if (!DAMAGE[damageId]) return null;
+  return { v: 1, checkId: null, damageId, rows: [{ id: "r0", actorUuid: "", name: name || DAMAGE[damageId].source, total: null, ok: false, damage, applied: [], injuries: null }] };
+}
+var clone = (s) => JSON.parse(JSON.stringify(s));
+var nextId = (rows) => `r${rows.reduce((m, r) => Math.max(m, Number(String(r.id).slice(1)) || 0), -1) + 1}`;
+function cardWithRoll(state, { actorUuid, name, total, detail = "" }) {
+  const s = clone(state);
+  const c = CHECKS[s.checkId];
+  if (!c) return s;
+  const row = { id: nextId(s.rows), actorUuid, name, total: Number(total), detail, ok: checkSucceeds(total, c.dv), damage: null, applied: [], injuries: null };
+  const i = s.rows.findIndex((r) => r.actorUuid && r.actorUuid === actorUuid && !r.applied.length && !r.injuries);
+  if (i >= 0) {
+    row.id = s.rows[i].id;
+    s.rows[i] = row;
+  } else s.rows.push(row);
+  return s;
+}
+function cardWithDamage(state, rowId, damage) {
+  const s = clone(state);
+  const row = s.rows.find((r) => r.id === rowId);
+  if (row && !row.damage) row.damage = damage;
+  return s;
+}
+function cardWithApplication(state, rowId, application) {
+  const s = clone(state);
+  const row = s.rows.find((r) => r.id === rowId);
+  if (row) row.applied.push({ id: `a${row.applied.length}`, undone: false, ...application });
+  return s;
+}
+function cardWithUndo(state, rowId, applicationId) {
+  const s = clone(state);
+  const a = s.rows.find((r) => r.id === rowId)?.applied.find((x) => x.id === applicationId);
+  if (a) a.undone = true;
+  return s;
+}
+function cardWithInjuries(state, rowId, injuries) {
+  const s = clone(state);
+  const row = s.rows.find((r) => r.id === rowId);
+  if (row) row.injuries = { undone: false, ...injuries };
+  return s;
+}
+function cardWithInjuriesUndone(state, rowId) {
+  const s = clone(state);
+  const row = s.rows.find((r) => r.id === rowId);
+  if (row?.injuries) row.injuries.undone = true;
+  return s;
+}
+var btn = (action, label2, faIcon, data = {}, gm = true) => `<button type="button" class="ncw-btn${gm ? " ncw-gm" : ""}" data-ncw-card="${action}"${Object.entries(data).map(([k, v]) => ` data-${k}="${escapeHtml(v)}"`).join("")}>${icon(faIcon)} ${escapeHtml(label2)}</button>`;
+function cardHtml(state) {
+  const c = state.checkId ? CHECKS[state.checkId] : null;
+  const d = state.damageId ? DAMAGE[state.damageId] : null;
+  const how = d ? d.mode === "direct" ? "directly to HP (armor doesn't apply)" : "to the body (armor applies; armor ablates by 1)" : "";
+  let html = `<div class="ncw-card"><h3>${escapeHtml(c ? c.source : d?.source ?? "")}</h3>`;
+  if (c) {
+    html += `<p><b>DV${c.dv} ${c.skill} Check</b> (beat the DV)</p><p>On a failure: ${c.fail}.</p>${c.note ? `<p><i>${c.note}</i></p>` : ""}`;
+    html += btn("roll", `Roll ${c.skill}`, "fa-dice-d10", {}, false);
+  }
+  for (const r of state.rows) {
+    html += `<div class="ncw-card-row" data-row="${escapeHtml(r.id)}">`;
+    if (c) {
+      html += `<p class="ncw-row-head"><b>${escapeHtml(r.name)}</b>: ${Number(r.total)} vs DV${c.dv}${r.detail ? ` <span class="ncw-detail">(${escapeHtml(r.detail)})</span>` : ""}: ` + (r.ok ? '<b class="ncw-ok">Success</b>' : '<b class="ncw-fail">Failure</b>') + "</p>";
+    } else if (r.name) {
+      html += `<p class="ncw-row-head"><b>${escapeHtml(r.name)}</b></p>`;
+    }
+    if (!r.ok && d && !r.damage)
+      html += btn("damage", `Roll ${d.formula} ${d.label}`, "fa-bolt", { row: r.id });
+    if (r.damage) {
+      html += `<p class="ncw-damage-line"><b>${Number(r.damage.total)}</b> ${escapeHtml(d?.label ?? "damage")} ${how}${r.damage.dice?.length ? ` <span class="ncw-detail">(${r.damage.formula}: ${r.damage.dice.join(", ")})</span>` : ""}</p>`;
+      html += '<div class="ncw-apply-row">' + (r.actorUuid ? btn("apply", `Apply to ${r.name}`, "fa-bolt", { row: r.id, target: r.actorUuid }) : "") + btn("apply", "Apply to selected", "fa-bolt", { row: r.id, target: "selected" }) + "</div>";
+      for (const a of r.applied) {
+        html += `<p class="ncw-applied${a.undone ? " ncw-undone" : ""}">${escapeHtml(a.name)}: HP ${a.before} \u2192 ${a.after}${a.ablated ? ", body armor ablated by 1" : ""}` + (a.undone ? " <i>(undone)</i>" : ` ${btn("undo", "Undo", "fa-undo", { row: r.id, app: a.id })}`) + "</p>";
+      }
+    }
+    if (!r.ok && c?.injuries && !r.injuries && r.actorUuid)
+      html += btn("injuries", `Apply ${c.injuries.map((k) => INJURY_NAMES[k]).join(" + ")}`, "fa-bolt", { row: r.id });
+    if (r.injuries) {
+      html += `<p class="ncw-applied${r.injuries.undone ? " ncw-undone" : ""}">${escapeHtml(r.name)}: ${r.injuries.names?.length ? escapeHtml(r.injuries.names.join(", ")) + " added" : "already had them"}` + (r.injuries.undone ? " <i>(undone)</i>" : r.injuries.itemIds?.length ? ` ${btn("undo-injuries", "Undo", "fa-undo", { row: r.id })}` : "") + "</p>";
+    }
+    html += "</div>";
+  }
+  return html + "</div>";
+}
+var statusId = (key) => `${STATUS_PREFIX}${key}`;
+var itemId = (key) => stableId(`item:${key}`);
+var effectId = (key) => stableId(`effect:${key}`);
+var conditionByKey = (key) => CONDITIONS.find((c) => c.key === key) ?? null;
+var conditionByStatus = (id2) => CONDITIONS.find((c) => statusId(c.key) === id2) ?? null;
+var conditionByItemId = (id2) => CONDITIONS.find((c) => itemId(c.key) === id2) ?? null;
+var itemName = (c) => c.name;
+var LEGACY_PREFIX = "Night City: ";
+var itemUuid = (key) => `Compendium.${MODULE_ID}.${ITEM_PACK}.Item.${itemId(key)}`;
+function buildChanges(c) {
+  const changes = [];
+  const cats = {};
+  const situational = {};
+  const add = (key, value, cat) => {
+    cats[changes.length] = cat;
+    situational[changes.length] = { isSituational: false, onByDefault: false };
+    changes.push({ key, mode: 2, value: String(value), priority: null });
+  };
+  if (c.penalty)
+    for (const skill of REF_DEX_SKILLS) add(`bonuses.${cprSlugify(skill)}`, c.penalty, "skill");
+  for (const [stat, value] of Object.entries(c.stats ?? {})) add(`system.stats.${stat}.value`, value, "stat");
+  return { changes, flags: { [SYSTEM_ID]: { changes: { cats, situational } } } };
+}
+function conditionText(c, chat) {
+  return (chat && c.chat ? c.chat : c.text).replace(/%TABLE:(\w+)%/g, (_m, key) => chat ? tableButtonHtml(key) : `draw on the @UUID[${tableUuid(key)}]{${TABLE_NAMES[key]}} table (1d6)`);
+}
+function description(c) {
+  return (c.penalty ? penaltyText(c.penalty) : "") + conditionText(c, false) + REMOVE;
+}
+var stats = () => ({ coreVersion: CORE_VERSION, systemId: SYSTEM_ID, systemVersion: SYSTEM_VERSION, createdTime: null, modifiedTime: null, lastModifiedBy: null, compendiumSource: null, duplicateSource: null });
+function stable(value) {
+  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stable(value[k])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+var contentHash = (doc) => stableId(`hash:${stable(doc)}`);
+var withHash = (doc) => {
+  doc.flags[MODULE_ID] = { ...doc.flags[MODULE_ID] ?? {}, hash: contentHash(doc) };
+  return doc;
 };
+function itemData(c, { withKeys = false } = {}) {
+  const id2 = itemId(c.key);
+  const eid = effectId(c.key);
+  const img = `${ICON_PATH}/${c.icon}.svg`;
+  const { changes, flags } = buildChanges(c);
+  const effect = {
+    _id: eid,
+    name: itemName(c),
+    img,
+    changes,
+    flags,
+    statuses: [statusId(c.key)],
+    disabled: false,
+    transfer: true,
+    type: "base",
+    system: {},
+    description: "",
+    origin: null,
+    tint: "#ffffff",
+    sort: 0,
+    duration: { combat: null, rounds: null, seconds: null, startRound: null, startTime: null, startTurn: null, turns: null },
+    _stats: stats()
+  };
+  const item = withHash({
+    _id: id2,
+    name: itemName(c),
+    type: "criticalInjury",
+    img,
+    effects: [effect],
+    folder: null,
+    sort: 0,
+    ownership: { default: 0 },
+    flags: { [SYSTEM_ID]: { _migration: { current: 33, previous: "24" } }, [MODULE_ID]: { condition: c.key } },
+    system: {
+      deathSaveIncrease: false,
+      description: { value: description(c) },
+      favorite: false,
+      location: "body",
+      quickFix: { dvFirstAid: 0, dvParamedic: 0, type: "notApplicable" },
+      revealed: true,
+      source: { book: c.armor ? "Core" : "NCW", page: c.armor ? 350 : 4 },
+      treatment: { dvParamedic: 0, dvSurgery: 0, type: "quickFix" },
+      usage: "toggled"
+    },
+    _stats: stats()
+  });
+  if (withKeys) {
+    item._key = `!items!${id2}`;
+    effect._key = `!items.effects!${id2}.${eid}`;
+  }
+  return item;
+}
+function tableData({ withKeys = false } = {}) {
+  const table = (key, img, desc, results) => {
+    const id2 = TABLE_IDS[key];
+    const doc = withHash({
+      _id: id2,
+      name: TABLE_NAMES[key],
+      img,
+      description: desc,
+      formula: "1d6",
+      replacement: true,
+      displayRoll: true,
+      folder: null,
+      sort: 0,
+      ownership: { default: 0 },
+      flags: { [MODULE_ID]: { table: key } },
+      _stats: stats(),
+      results: results.map(([range, text], i) => {
+        const rid = stableId(`result:${key}:${i}`);
+        return { _id: rid, type: "text", text, img: "icons/svg/d6-grey.svg", weight: range[1] - range[0] + 1, range, drawn: false, documentId: null, documentCollection: "", flags: {}, _stats: stats() };
+      })
+    });
+    if (withKeys) {
+      doc._key = `!tables!${id2}`;
+      for (const r of doc.results) r._key = `!tables.results!${id2}.${r._id}`;
+    }
+    return doc;
+  };
+  return [
+    table("bloodRain", `${ICON_PATH}/blood-rain.svg`, "Roll once per Blood Rain storm (Night City Weather p.4).", [
+      [[1, 3], "<p><b>Acid-like.</b> Unprotected: all worn armor ablates 1 SP per full minute.</p>"],
+      [[4, 6], `<p><b>Toxic.</b> ${LINK.vialOfBiotoxin} each minute: DV15 Resist Torture/Drugs or 3d6 direct to HP.</p>${requestButtonHtml("biotoxin")}`]
+    ]),
+    table("lightning", `${ICON_PATH}/thunderstorm.svg`, "Roll once per ten-minute period of a Deadly Thunderstorm (Night City Weather p.5).", [
+      [[1, 3], "<p><b>Far away.</b> No effect.</p>"],
+      [[4, 6], `<p><b>Close strike.</b> Tallest structure, else the tallest character or one holding a two-handed metal weapon (and anyone touching them): 6d6 to the body + ${LINK.flashbang} (DV15 or ${LINK.damagedEye} & ${LINK.damagedEar}, 1 min).</p>${damageRollButtonHtml("lightning")}${requestButtonHtml("flashbang")}`]
+    ])
+  ];
+}
+function reminderHtml(c, suffix = "") {
+  const link = `@UUID[${itemUuid(c.key)}]{${itemName(c)}}`;
+  return `<div class="ncw-rem"><h4>${escapeHtml(c.name)}${suffix}</h4><p class="ncw-rem-line">${link}${c.penalty ? ` \xB7 ${penaltyBrief(c.penalty)}` : ""}</p>${conditionText(c, true)}${chatButtons(c)}</div>`;
+}
+function promptHtml(c, actorName) {
+  return reminderHtml(c, ` <span class="ncw-rem-who">${escapeHtml(actorName)}</span>`);
+}
+var WEATHER_TO_CONDITION = Object.freeze({
+  "light rain": "light-rain",
+  "light rain/sleet": "light-rain",
+  "heavy rain": "heavy-rain",
+  "heavy rain/sleet": "heavy-rain",
+  "acid rain": "acid-rain",
+  "blood rain": "blood-rain",
+  "ash storm": "ash-storm",
+  "dust storm": "dust-storm",
+  "inversion smog": "inversion-smog",
+  "deadly thunderstorm": "deadly-thunderstorm",
+  "radioactive windstorm": "radioactive-windstorm",
+  "cold snap": "cold-snap",
+  "heat wave": "heat-wave",
+  "flooding": "flooding",
+  "blackout": "blackout"
+});
+var conditionKeyForWeather = (condition) => WEATHER_TO_CONDITION[String(condition ?? "").toLowerCase()] ?? null;
+function weatherPromptKeys(nightCity, ongoing = [], { includeCondition = true } = {}) {
+  const keys = [];
+  const add = (k) => {
+    if (k && !keys.includes(k)) keys.push(k);
+  };
+  if (includeCondition) add(conditionKeyForWeather(nightCity?.condition));
+  const band = String(nightCity?.temperature ?? "").toLowerCase();
+  if (band === "hot" && !keys.includes("heat-wave")) add("hot");
+  if (band === "cold" && !keys.includes("cold-snap")) add("cold");
+  for (const c of ongoing) add(conditionKeyForWeather(c));
+  return keys;
+}
+function weatherPromptHtml(keys, { ongoing = [], pendingNote = "" } = {}) {
+  const ongoingKeys = new Set(ongoing.map(conditionKeyForWeather).filter(Boolean));
+  const parts = keys.map(conditionByKey).filter(Boolean).map((c) => {
+    const tag = ongoingKeys.has(c.key) ? " <i>(ongoing)</i>" : "";
+    return reminderHtml(c, tag);
+  });
+  if (pendingNote)
+    parts.unshift(`<p class="ncw-pending"><i class="fas fa-eye-slash"></i> ${pendingNote}</p>`);
+  return parts.length ? `<div class="ncw-reminders">${parts.join("")}</div>` : "";
+}
+
+// src/weather/nightCityRules.mjs
+var SEASONS = Object.freeze({
+  winter: { temperature: [["Cold", 2, 35], ["Cold", 4, 40], ["Cold", 4, 40], ["Cool", 10, 50], ["Cool", 10, 50], ["Cool", 15, 60]], condition: ["Clear", "Light Rain/Sleet", "Overcast", "Overcast", "Heavy Rain/Sleet", "Strange"] },
+  spring: { temperature: [["Cold", 4, 40], ["Cool", 10, 50], ["Cool", 10, 50], ["Cool", 10, 50], ["Warm", 15, 60], ["Warm", 21, 70]], condition: ["Clear", "Light Rain", "Overcast", "Light Rain", "Heavy Rain", "Strange"] },
+  summer: { temperature: [["Warm", 15, 60], ["Warm", 21, 70], ["Warm", 21, 70], ["Hot", 27, 80], ["Hot", 27, 80], ["Hot", 32, 90]], condition: ["Light Rain", "Clear", "Overcast", "Overcast", "Clear", "Strange"] },
+  autumn: { temperature: [["Cool", 4, 40], ["Warm", 15, 60], ["Warm", 15, 60], ["Warm", 15, 60], ["Warm", 21, 70], ["Hot", 27, 80]], condition: ["Light Rain/Sleet", "Clear", "Overcast", "Overcast", "Clear", "Strange"] }
+});
+var STRANGE = Object.freeze(["Radioactive Windstorm", "Ash Storm", "Flooding", "Blood Rain", "Acid Rain", "Deadly Thunderstorm", "Inversion Smog", "Temperature Extreme", "Dust Storm", "Blackout"]);
+var DURATION_UNIT = Object.freeze(["minutes", "minutes", "days", "hours", "hours", "minutes", "days", "days", "minutes", "days"]);
+var DURATION_LABELS = Object.freeze(["1d6 x 10 Minutes", "1d6 x 10 Minutes", "1d6 Days", "1d6 Hours", "1d6 Hours", "1d6 x 10 Minutes", "1d6 Days", "1d6 Days", "1d6 x 10 Minutes", "1d6 Days"]);
+var SEASON_BY_SW_INDEX = Object.freeze(["spring", "summer", "autumn", "winter"]);
+function seasonForMonth(monthZeroBased) {
+  if (!Number.isInteger(monthZeroBased) || monthZeroBased < 0 || monthZeroBased > 11) throw new RangeError("Expected 0-based month 0..11");
+  const m = monthZeroBased + 1;
+  return [12, 1, 2].includes(m) ? "winter" : [3, 4, 5].includes(m) ? "spring" : [6, 7, 8].includes(m) ? "summer" : "autumn";
+}
+function die(sides, rng = Math.random) {
+  const value = rng();
+  if (!Number.isFinite(value) || value < 0 || value >= 1) throw new RangeError("Random source must return [0,1)");
+  return Math.floor(value * sides) + 1;
+}
+function dateKey({ year, month, day }) {
+  return `${year}:${month}:${day}`;
+}
+var inRange = (value, max) => Number.isInteger(value) && value >= 1 && value <= max;
+function buildNightCityResult(date, season, rolls) {
+  const { year, month, day } = date ?? {};
+  if (![year, month, day].every(Number.isInteger)) throw new TypeError("Calendar date must contain integer year/month/day");
+  const table = SEASONS[season];
+  if (!table) throw new RangeError(`Unknown season: ${season}`);
+  if (!inRange(rolls?.temperature, 6) || !inRange(rolls?.condition, 6)) throw new RangeError("Temperature and condition rolls must be 1..6");
+  const [temperature, celsius, fahrenheit] = table.temperature[rolls.temperature - 1];
+  let condition = table.condition[rolls.condition - 1];
+  let strange = null;
+  if (condition === "Strange") {
+    if (!inRange(rolls.strange, 10) || !inRange(rolls.durationTable, 10) || !inRange(rolls.duration, 6)) throw new RangeError("Strange Weather requires 1d10 condition, 1d10 duration column and 1d6 amount");
+    const unit = DURATION_UNIT[rolls.durationTable - 1];
+    condition = rolls.strange === 8 ? ["Cold", "Cool"].includes(temperature) ? "Cold Snap" : "Heat Wave" : STRANGE[rolls.strange - 1];
+    strange = {
+      roll: rolls.strange,
+      durationTableRoll: rolls.durationTable,
+      durationRoll: rolls.duration,
+      amount: unit === "minutes" ? rolls.duration * 10 : rolls.duration,
+      unit
+    };
+  }
+  return {
+    key: dateKey({ year, month, day }),
+    date: { year, month, day },
+    season,
+    temperature,
+    celsius,
+    fahrenheit,
+    condition,
+    strange,
+    rolls: { temperature: rolls.temperature, condition: rolls.condition }
+  };
+}
+function generateNightCityWeather(date, rng = Math.random, seasonOverride = null) {
+  const { year, month, day } = date ?? {};
+  if (![year, month, day].every(Number.isInteger)) throw new TypeError("Calendar date must contain integer year/month/day");
+  const season = seasonOverride ?? seasonForMonth(month);
+  const rolls = { temperature: die(6, rng), condition: die(6, rng) };
+  if (SEASONS[season].condition[rolls.condition - 1] === "Strange") {
+    rolls.strange = die(10, rng);
+    rolls.durationTable = die(10, rng);
+    rolls.duration = die(6, rng);
+  }
+  return buildNightCityResult({ year, month, day }, season, rolls);
+}
+function strangeInterval(strange) {
+  if (!strange) return null;
+  if (strange.unit === "days") return { day: strange.amount };
+  if (strange.unit === "hours") return { hour: strange.amount };
+  return { minute: strange.amount };
+}
+function describeDuration(strange) {
+  if (!strange) return "";
+  const unit = strange.amount === 1 ? strange.unit.replace(/s$/, "") : strange.unit;
+  return `${strange.amount} ${unit}`;
+}
 
 // src/weather/weatherGeneration.ts
-init_nightCityRules();
-var GenerateWeather = class {
-  static generateWeather = async function(_climate, _humidity, season, today, _yesterday, _forForecast = false, _forceRegenerate = false) {
-    if (!today) throw new Error("Night City Weather requires a calendar date");
-    const result = generateNightCityWeather({ year: today.year, month: today.month, day: today.day });
-    const data = new WeatherData(today, season, null, null, null, result.fahrenheit);
+function nightCitySeason(season) {
+  return season == null ? null : SEASON_BY_SW_INDEX[season] ?? null;
+}
+var escapeHtml2 = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+var GenerateWeather = class _GenerateWeather {
+  /**
+   * Roll new Night City weather for a date.
+   * @param season the original Simple Weather season selection, or null to use the calendar month
+   */
+  static generateWeather = function(season, today) {
+    if (!today)
+      throw new Error("Night City Weather requires a Simple Calendar date");
+    const result = generateNightCityWeather({ year: today.year, month: today.month, day: today.day }, Math.random, nightCitySeason(season));
+    log(false, "Generated Night City weather", result);
+    return _GenerateWeather.fromResult(today, season, result);
+  };
+  /** Manual selection: explicit die faces; the final 1d6 duration amount is rolled here (never shown in the UI). */
+  static createManual = function(today, seasonKey, faces) {
+    const rolls = { ...faces, duration: Math.floor(Math.random() * 6) + 1 };
+    const result = buildNightCityResult({ year: today.year, month: today.month, day: today.day }, seasonKey, rolls);
+    result.manual = true;
+    return _GenerateWeather.fromResult(today, null, result);
+  };
+  static fromResult = function(date, season, result) {
+    const data = new WeatherData(date, season, null, null, null, result.fahrenheit);
     data.nightCity = result;
     return data;
   };
-  /** Temporary compatibility path for the original manual UI. The rebuilt manual
-   *  form must replace this before release; do not silently use hex-cell options. */
-  static createManual = function() {
-    throw new Error("Night City seasonal manual selection is not yet connected");
-  };
-  static createSpecificWeather = function() {
-    throw new Error("Hex-cell weather selection is disabled in Night City Edition");
+  /**
+   * Outputs the weather to the chat window, following the original Simple Weather settings
+   * (date header, public vs. GM-only whisper). Celsius-first.
+   * @param weatherData the weather to output
+   * @param ongoing other strange events still active (condition + remaining description)
+   */
+  static outputWeatherToChat = async function(weatherData, ongoing = [], { begins = false, pendingNote = "" } = {}) {
+    if (!weatherData || !game.user?.isGM)
+      return;
+    const strange = weatherData.nightCity?.strange;
+    const pending = !!strange && strange.announced === false && !begins;
+    const description2 = pending ? "Strange Weather" : weatherData.getDescription();
+    let chatOut = "<b>" + escapeHtml2(weatherData.getTemperature(ModuleSettings.get("useCelsius" /* useCelsius */) !== false)) + "</b> - " + escapeHtml2(description2);
+    if (strange && !pending)
+      chatOut += begins ? `<br>Strange Weather begins: ${escapeHtml2(weatherData.nightCity?.condition)}, lasts ${escapeHtml2(describeDuration(strange))}` : `<br>Strange Weather, lasts ${escapeHtml2(describeDuration(strange))}`;
+    const others = ongoing.filter((e) => e.condition !== weatherData.nightCity?.condition || !strange);
+    if (others.length)
+      chatOut += `<br>Ongoing: ${others.map((e) => escapeHtml2(e.condition)).join(", ")}`;
+    let dateOutput = "";
+    if (ModuleSettings.get("outputDateToChat" /* outputDateToChat */) && weatherData.date?.display?.date) {
+      dateOutput = `${localize("chat.dateHeader")} ${weatherData.date.display.date}:`;
+    } else {
+      dateOutput = `${localize("chat.header")}:`;
+    }
+    await ChatMessage.create({
+      speaker: {
+        alias: dateOutput
+      },
+      whisper: ModuleSettings.get("publicChat" /* publicChat */) ? void 0 : ChatMessage.getWhisperRecipients("GM")?.map((user) => user.id) || [],
+      content: chatOut
+    });
+    if (game.system?.id === SYSTEM_ID) {
+      const ongoingConditions = others.map((e) => e.condition);
+      const keys = begins ? weatherPromptKeys({ condition: weatherData.nightCity?.condition }, []) : weatherPromptKeys(weatherData.nightCity, ongoingConditions, { includeCondition: !pending });
+      const prompt = weatherPromptHtml(keys, { ongoing: begins ? [] : ongoingConditions, pendingNote: pending ? pendingNote : "" });
+      if (prompt)
+        await ChatMessage.create({
+          speaker: { alias: "Night City Weather" },
+          whisper: ChatMessage.getWhisperRecipients("GM")?.map((user) => user.id) || [],
+          content: prompt
+        });
+    }
   };
 };
 
@@ -3861,15 +1334,344 @@ var SceneSettings = class _SceneSettings {
   ];
 };
 
-// src/weather/WeatherEffects.ts
-function nightCityFX(condition) {
-  const c = condition.toLowerCase();
-  if (c === "clear" || c === "overcast" || c === "flooding" || c === "blackout") return { core: { effect: "" }, fxMaster: [] };
-  const tint = c.includes("blood") ? "#b42e3a" : c.includes("acid") ? "#70d75a" : "#ffffff";
-  const heavy = c.includes("heavy") || c.includes("deadly");
-  const type = c.includes("sleet") ? "snow" : c.includes("dust") || c.includes("ash") || c.includes("smog") || c.includes("windstorm") ? "fog" : "rain";
-  return { core: { effect: type === "snow" ? "snow" : type === "rain" ? "rain" : "" }, fxMaster: [{ style: 1, type, options: { scale: 1, direction: 90, speed: heavy ? 1.6 : 1, lifetime: 1, density: heavy ? 0.6 : 0.3, alpha: 0.85, tint: { value: tint, apply: tint !== "#ffffff" }, belowTokens: true } }] };
+// src/utils/playlist.ts
+var SOUND_PATH = `modules/${id}/sounds`;
+var GEIGER_PATH = "assets/simple-weather-nc/geigercounter.mp3";
+var defaultFiles = {
+  ["None" /* None */]: "",
+  ["Rain" /* Rain */]: `${SOUND_PATH}/rain.ogg`,
+  // https://pixabay.com/sound-effects/calming-rain-257596/
+  ["HeavyRain" /* HeavyRain */]: `${SOUND_PATH}/heavyRain.ogg`,
+  // https://pixabay.com/sound-effects/rain-sounds-210646/
+  ["RainThunder" /* RainThunder */]: `${SOUND_PATH}/rainThunder.ogg`,
+  // https://pixabay.com/sound-effects/rain-weather-lightning-thunder-151314/
+  ["Thunder" /* Thunder */]: `${SOUND_PATH}/thunder.ogg`,
+  // https://pixabay.com/sound-effects/peals-of-thunder-191992/
+  ["Hail" /* Hail */]: `${SOUND_PATH}/hail.ogg`,
+  // https://pixabay.com/sound-effects/hail-74904/
+  ["Snow" /* Snow */]: `${SOUND_PATH}/snow.ogg`,
+  // https://pixabay.com/sound-effects/snow-on-umbrella-61498/
+  ["Blizzard" /* Blizzard */]: `${SOUND_PATH}/blizzard.ogg`,
+  // https://pixabay.com/sound-effects/wind-artic-cold-6195/
+  ["Wind" /* Wind */]: `${SOUND_PATH}/wind.ogg`,
+  // https://pixabay.com/sound-effects/wind-sound-301491/
+  ["HeavyWind" /* HeavyWind */]: `${SOUND_PATH}/heavyWind.ogg`,
+  // https://pixabay.com/sound-effects/wind-128967/
+  ["Tornado" /* Tornado */]: `${SOUND_PATH}/tornado.ogg`,
+  // https://pixabay.com/sound-effects/tornado-sound-better-quality-68141/
+  ["WildFire" /* WildFire */]: `${SOUND_PATH}/wildfire.ogg`,
+  // https://pixabay.com/sound-effects/search/wildfire/
+  // supplied by the GM; kept OUTSIDE the module folder (a module update replaces that folder). Upload it once to
+  //    Data/assets/simple-weather-nc/ with Foundry's file browser.
+  ["Geiger" /* Geiger */]: GEIGER_PATH
+};
+var playlistName = "Simple Weather: NC Edition";
+var DEFAULT_MASTER_VOLUME = 30;
+var playlist;
+function percentToVolume(percent) {
+  const input = Math.max(0, Math.min(1, percent / 100));
+  const helper = globalThis.foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
+  return typeof helper?.inputToVolume === "function" ? helper.inputToVolume(input) : Math.pow(input, 1.5);
 }
+function trackPercent(levelPercent) {
+  const raw = Number(ModuleSettings.get("soundVolume" /* soundVolume */));
+  const master = Number.isFinite(raw) && raw >= 1 ? raw : DEFAULT_MASTER_VOLUME;
+  return Math.max(0, Math.min(100, levelPercent * master / DEFAULT_MASTER_VOLUME));
+}
+var audioLocked = () => !!game.audio?.locked;
+function audioUnlocked() {
+  const audio = game.audio;
+  if (!audio?.locked)
+    return Promise.resolve();
+  return Promise.resolve(audio.unlock).then(() => void 0);
+}
+var simultaneous = () => globalThis.CONST?.PLAYLIST_MODES?.SIMULTANEOUS ?? 2;
+async function initSounds() {
+  if (!isClientGM())
+    return;
+  await generatePlaylist();
+  if (playlist) {
+    await playlist.deleteEmbeddedDocuments("PlaylistSound", playlist.sounds.reduce((acc, s) => {
+      if (s?.id) acc.push(s.id);
+      return acc;
+    }, []));
+    const docs = Object.entries(defaultFiles).filter(([, path]) => !!path).map(([name, path]) => ({
+      name,
+      path,
+      repeat: true,
+      volume: percentToVolume(trackPercent(DEFAULT_MASTER_VOLUME)),
+      fade: 0,
+      // v0.3.6: no fade-in from 0, which could leave a track silent when playback started before audio unlocked
+      channel: "environment"
+    }));
+    await playlist.createEmbeddedDocuments("PlaylistSound", docs, {});
+  }
+}
+async function generatePlaylist() {
+  if (!isClientGM())
+    return;
+  const ours = game.playlists?.filter?.((p) => !!p.getFlag(id, "playlist")) ?? [];
+  for (const extra of ours.slice(1))
+    await extra.delete();
+  playlist = ours[0];
+  if (!playlist) {
+    playlist = await Playlist.create({
+      name: playlistName,
+      permission: {
+        default: 0
+      },
+      flags: {},
+      sounds: [],
+      mode: simultaneous(),
+      playing: false
+    });
+    await playlist?.setFlag(id, "playlist", true);
+  } else if (playlist.name !== playlistName || playlist.mode !== simultaneous()) {
+    await playlist.update({ name: playlistName, mode: simultaneous() });
+  }
+  playlist = playlist || void 0;
+}
+async function setSounds(levels) {
+  if (!isClientGM())
+    return;
+  if (!playlist)
+    await generatePlaylist();
+  if (!playlist)
+    return;
+  const updates = [];
+  const report2 = [];
+  for (const sound of Array.from(playlist.sounds ?? [])) {
+    const wanted = sound?.name in levels;
+    const volume = wanted ? percentToVolume(trackPercent(levels[sound.name])) : sound.volume;
+    const volumeChanged = wanted && Math.abs((sound.volume ?? 0) - volume) > 1e-6;
+    if (wanted !== !!sound.playing || volumeChanged)
+      updates.push({ _id: sound.id, playing: wanted, volume, fade: 0, ...wanted && !sound.playing ? { pausedTime: 0 } : {} });
+    if (wanted)
+      report2.push(`${sound.name} ${Math.round(levels[sound.name])}% -> volume ${volume.toFixed(3)}`);
+  }
+  console.log(`${id} | sounds:`, report2.length ? report2.join(", ") : "none");
+  if (updates.length)
+    await playlist.updateEmbeddedDocuments("PlaylistSound", updates);
+  const anyPlaying = Object.keys(levels).length > 0;
+  if (!!playlist.playing !== anyPlaying)
+    await playlist.update({ playing: anyPlaying });
+}
+function soundReport() {
+  const list = Array.from((playlist ?? game.playlists?.find((p) => !!p.getFlag(id, "playlist")))?.sounds ?? []);
+  return list.map((s) => ({ name: s.name, playing: !!s.playing, volume: s.volume, path: s.path }));
+}
+
+// src/weather/nightCityFX.mjs
+var OWN_PREFIX = "swnc_";
+var LEGACY_PREFIX2 = "ncw-";
+var T = (name, pct = 30) => [name, pct];
+var SND = {
+  none: [],
+  rain: [T("Rain")],
+  heavyRain: [T("HeavyRain")],
+  snow: [T("Snow")],
+  dust: [T("HeavyWind"), T("Snow", 20)],
+  ash: [T("HeavyWind"), T("Snow", 20), T("WildFire", 20)],
+  radiation: [T("HeavyWind"), T("Geiger", 20)],
+  thunder: [T("Thunder"), T("Rain"), T("RainThunder")]
+};
+var heatShimmer = () => [{ type: "underwater", options: { belowTokens: true, soundFxEnabled: false, speed: 24, scale: 17 } }];
+var shadow = { dropShadow: false, shadowOnly: false, shadowRotation: 315, shadowDistance: 70, shadowBlur: 2, shadowOpacity: 1 };
+var lightRainSleetClouds = { type: "clouds", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, scale: 5, direction: 90, speed: 0.5, lifetime: 4.3, density: 0.015, alpha: 0.4, ...shadow } };
+var lightRainSleetRain = { type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, topDown: true, splash: true, scale: 1.1, direction: 85, speed: 0.5, lifetime: 4, density: 1.6, alpha: 1 } };
+var bloodRain = (tint) => [
+  { type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: tint }, topDown: false, splash: true, scale: 2.1, direction: 85, speed: 0.5, lifetime: 4, density: 2.4, alpha: 1 } },
+  { type: "clouds", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: tint }, scale: 2.5, direction: 90, speed: 0.5, lifetime: 1.9, density: 0.087, alpha: 1, ...shadow } }
+];
+var PRESETS = Object.freeze({
+  "clear": { particles: [], filters: [], sounds: SND.none, core: "" },
+  "overcast": {
+    // Exported macro. Controlled by the "Overcast fog effect" world setting (default on, per GM's 0.2.7 testing).
+    optional: true,
+    particles: [],
+    filters: [{ type: "fog", options: { belowTokens: true, soundFxEnabled: false, color: { apply: false, value: "#89fe05" }, dimensions: 1.2, speed: 0.2, density: 0.2 } }],
+    sounds: SND.none,
+    core: ""
+  },
+  "light rain": {
+    // v0.3.11: the GM's exported Light Rain macro (also used for Light Rain/Sleet above 4 °C);
+    //    cloud speed 0.3 -> 0.5 by the GM's minimum cloud speed rule (v0.3.4)
+    particles: [
+      { type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, topDown: true, splash: true, scale: 2.1, direction: 85, speed: 0.5, lifetime: 4, density: 2.4, alpha: 1 } },
+      { type: "clouds", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, scale: 1.1, direction: 55, speed: 0.5, lifetime: 1.9, density: 0.067, alpha: 1, ...shadow } }
+    ],
+    filters: [],
+    sounds: SND.rain,
+    core: "rain"
+  },
+  "light rain/sleet": {
+    particles: [
+      lightRainSleetClouds,
+      lightRainSleetRain,
+      { type: "hail", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#4a4845" }, topDown: true, scale: 0.2, direction: 90, speed: 0.3, lifetime: 0.5, density: 0.4, alpha: 1 } }
+    ],
+    filters: [],
+    sounds: SND.rain,
+    core: "rain"
+  },
+  "heavy rain": {
+    particles: [{ type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, topDown: true, splash: true, scale: 2.6, direction: 85, speed: 4.4, lifetime: 4.4, density: 2.9, alpha: 1 } }],
+    filters: [],
+    sounds: SND.heavyRain,
+    core: "rainStorm"
+  },
+  "heavy rain/sleet": {
+    particles: [
+      { type: "clouds", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, scale: 5, direction: 90, speed: 0.5, lifetime: 4.3, density: 0.015, alpha: 0.4, ...shadow } },
+      { type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, topDown: true, splash: true, scale: 0.7, direction: 85, speed: 0.5, lifetime: 4, density: 1.6, alpha: 1 } },
+      { type: "hail", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#4a4845" }, topDown: true, scale: 0.2, direction: 90, speed: 1.3, lifetime: 0.5, density: 0.4, alpha: 1 } },
+      // v0.3.4: below tokens (exported macro had it above)
+      { type: "snowstorm", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#FFFFFF" }, topDown: true, rotationStrength: 3, scale: 0.3, direction: 90, speed: 2.1, lifetime: 1, density: 0.45, alpha: 1 } }
+    ],
+    filters: [{ type: "fog", options: { belowTokens: true, soundFxEnabled: false, color: { apply: true, value: "#ffffff" }, dimensions: 2.1, speed: 0, density: 0.15 } }],
+    sounds: SND.heavyRain,
+    core: "rainStorm"
+  },
+  // v0.3.10 DERIVED: Heavy Rain/Sleet above 4 °C: the GM's macro without its hail and snowstorm layers
+  "heavy rain/sleet (warm)": {
+    // v0.3.11: Heavy Rain/Sleet above 4 °C uses the GM's Heavy Rain particles (keeps the sleet preset's fog filter)
+    derived: true,
+    particles: [{ type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, topDown: true, splash: true, scale: 2.6, direction: 85, speed: 4.4, lifetime: 4.4, density: 2.9, alpha: 1 } }],
+    filters: [{ type: "fog", options: { belowTokens: true, soundFxEnabled: false, color: { apply: true, value: "#ffffff" }, dimensions: 2.1, speed: 0, density: 0.15 } }],
+    sounds: SND.heavyRain,
+    core: "rainStorm"
+  },
+  "radioactive windstorm": {
+    particles: [{ type: "embers", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: "#89fe05" }, topDown: false, scale: 2.4, speed: 1.9, lifetime: 2.3, density: 0.7, alpha: 0.8 } }],
+    filters: [
+      { type: "fog", options: { belowTokens: true, soundFxEnabled: false, color: { apply: true, value: "#89fe05" }, dimensions: 0.7, speed: 0.5, density: 0.35 } },
+      { type: "oldfilm", options: { belowTokens: true, soundFxEnabled: false, sepia: 0, noise: 0.3, noiseSize: 1.3, scratchDensity: 0.2, scratch: 0.05 } }
+    ],
+    sounds: SND.radiation,
+    core: "fog"
+  },
+  "ash storm": {
+    particles: [
+      { type: "embers", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: "#404040" }, topDown: true, scale: 2.4, speed: 2.1, lifetime: 2.7, density: 0.85, alpha: 1 } },
+      { type: "fog", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: "#4a4845" }, scale: 1.6, speed: 1.7, lifetime: 2, density: 0.05, alpha: 0.8 } },
+      { type: "hail", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: "#4a4845" }, topDown: true, scale: 0.2, direction: 90, speed: 1, lifetime: 1, density: 0.6, alpha: 1 } }
+    ],
+    filters: [],
+    sounds: SND.ash,
+    core: "fog"
+  },
+  "flooding": { particles: [], filters: [], sounds: SND.none, core: "" },
+  "blood rain": { particles: bloodRain("#8A0303"), filters: [], sounds: SND.rain, core: "rain" },
+  // DERIVED: no Acid Rain macro supplied; the Blood Rain preset recoloured green.
+  "acid rain": { derived: true, particles: bloodRain("#70d75a"), filters: [], sounds: SND.rain, core: "rain" },
+  "deadly thunderstorm": {
+    particles: [
+      { type: "rain", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: false, value: "#8A0303" }, topDown: true, splash: true, scale: 2.6, direction: 85, speed: 3.8, lifetime: 4, density: 2.8, alpha: 1 } },
+      { type: "clouds", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: "#212121" }, scale: 2.4, direction: 25, speed: 1, lifetime: 3.6, density: 0.093, alpha: 1, ...shadow } }
+    ],
+    filters: [{ type: "lightning", options: { belowTokens: true, soundFxEnabled: false, frequency: 3400, spark_duration: 375, brightness: 0.6 } }],
+    sounds: SND.thunder,
+    core: "rainStorm"
+  },
+  "inversion smog": {
+    particles: [],
+    // v0.3.4: below tokens (exported macro had it above)
+    filters: [{ type: "fog", options: { belowTokens: true, soundFxEnabled: false, color: { apply: true, value: "#e6a64c" }, dimensions: 0.5, speed: 0, density: 0.55 } }],
+    sounds: SND.none,
+    core: "fog"
+  },
+  "cold snap": { particles: [], filters: [], sounds: SND.snow, core: "" },
+  "heat wave": { particles: [], filters: heatShimmer(), sounds: SND.none, core: "" },
+  // v0.3.5: the day's Hot temperature band (not a condition); skipped while Heat Wave is active (same shimmer)
+  "hot temperature": { particles: [], filters: heatShimmer(), sounds: SND.none, core: "" },
+  "dust storm": {
+    particles: [{ type: "embers", options: { belowTokens: true, soundFxEnabled: false, tint: { apply: true, value: "#dfd93a" }, topDown: false, scale: 1.2, speed: 3.5, lifetime: 1.6, density: 0.85, alpha: 1 } }],
+    // v0.3.4: below tokens (exported macro had it above)
+    filters: [{ type: "fog", options: { belowTokens: true, soundFxEnabled: false, color: { apply: true, value: "#dfd93a" }, dimensions: 2.1, speed: 1.9, density: 0.3 } }],
+    sounds: SND.dust,
+    core: "fog"
+  },
+  "blackout": { particles: [], filters: [], sounds: SND.none, core: "" }
+});
+function slug(condition) {
+  return String(condition ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function presetFor(condition, { overcastFX = false } = {}) {
+  const preset = PRESETS[String(condition ?? "").toLowerCase()];
+  if (!preset) return null;
+  if (preset.optional && !overcastFX) return null;
+  return preset;
+}
+var HAIL_MAX_CELSIUS = 4;
+function visualCondition(condition, celsius) {
+  const warm = Number.isFinite(Number(celsius)) && Number(celsius) > HAIL_MAX_CELSIUS;
+  const c = String(condition ?? "").toLowerCase();
+  if (warm && c === "light rain/sleet") return "Light Rain";
+  if (warm && c === "heavy rain/sleet") return "Heavy Rain/Sleet (warm)";
+  return condition;
+}
+function desiredEffects({ dailyCondition = null, dailyIsStrange = false, dailyTemperature = null, dailyCelsius = null, eventConditions = [], overcastFX = false } = {}) {
+  const conditions = [];
+  for (const c of eventConditions) if (c && !conditions.includes(c)) conditions.push(c);
+  const daily = visualCondition(dailyCondition, dailyCelsius);
+  if (daily && !dailyIsStrange && !conditions.includes(daily)) conditions.push(daily);
+  if (String(dailyTemperature ?? "").toLowerCase() === "hot" && !conditions.some((c) => String(c).toLowerCase() === "heat wave"))
+    conditions.push("Hot Temperature");
+  const particles = {};
+  const filters = {};
+  const sounds = {};
+  let core = "";
+  for (const condition of conditions) {
+    const preset = presetFor(condition, { overcastFX });
+    if (!preset) continue;
+    const s = slug(condition);
+    preset.particles.forEach((p, i) => {
+      particles[`${OWN_PREFIX}${s}_p${i}`] = { type: p.type, options: structuredClone(p.options) };
+    });
+    preset.filters.forEach((f, i) => {
+      filters[`${OWN_PREFIX}${s}_f${i}`] = { type: f.type, options: structuredClone(f.options) };
+    });
+    for (const [name, pct] of preset.sounds ?? []) sounds[name] = Math.max(sounds[name] ?? 0, pct);
+    if (!core && preset.core) core = preset.core;
+  }
+  return { particles, filters, sounds, core, conditions };
+}
+var isOwned = (key) => key.startsWith(OWN_PREFIX) || key.startsWith(LEGACY_PREFIX2);
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+var same = (a, b) => stableStringify(a) === stableStringify(b);
+function planReconcile(currentEffects, currentFilters, desired) {
+  const plan = { remove: { effects: [], filters: [] }, add: { effects: {}, filters: {} }, changed: false };
+  const sections = [["effects", currentEffects ?? {}, desired?.particles ?? {}], ["filters", currentFilters ?? {}, desired?.filters ?? {}]];
+  for (const [name, current, wanted] of sections) {
+    for (const key of Object.keys(current)) {
+      if (!isOwned(key)) continue;
+      if (!(key in wanted) || !same(current[key], wanted[key])) plan.remove[name].push(key);
+    }
+    for (const [key, value] of Object.entries(wanted)) {
+      if (!(key in current) || !same(current[key], value)) plan.add[name][key] = value;
+    }
+  }
+  plan.changed = plan.remove.effects.length + plan.remove.filters.length + Object.keys(plan.add.effects).length + Object.keys(plan.add.filters).length > 0;
+  return plan;
+}
+function planToUpdates(plan, packageId = "fxmaster") {
+  const updates = [];
+  const del = {};
+  for (const k of plan.remove.effects) del[`flags.${packageId}.effects.-=${k}`] = null;
+  for (const k of plan.remove.filters) del[`flags.${packageId}.filters.-=${k}`] = null;
+  if (Object.keys(del).length) updates.push(del);
+  const add = {};
+  for (const [k, v] of Object.entries(plan.add.effects)) add[`flags.${packageId}.effects.${k}`] = v;
+  for (const [k, v] of Object.entries(plan.add.filters)) add[`flags.${packageId}.filters.${k}`] = v;
+  if (Object.keys(add).length) updates.push(add);
+  return updates;
+}
+
+// src/weather/WeatherEffects.ts
 var weatherEffects;
 function updateWeatherEffects(effects) {
   weatherEffects = effects;
@@ -3881,32 +1683,33 @@ var WeatherEffects = class {
   // is this the first refresh of fxActive after scene becomes ready?
   _useFX;
   _fxActive;
-  _lastWeatherData;
+  _lastWeatherData = null;
   // we save it so we can toggle back on 
-  _activeFXMParticleEffects = [];
-  // names of the active particle effects (so we can turn off)
-  _activeFXMFilterEffects = [];
-  // names of the active filter effects (so we can turn off)
+  _eventConditions = [];
+  // conditions of strange events active right now
+  _currentSound = null;
+  // signature of the playing tracks; unknown at startup, so the first refresh always sets the playlist
+  _running = null;
+  _waitingForAudio = false;
+  _rerun = false;
   constructor() {
     if (ModuleSettings.get("FXByScene" /* FXByScene */)) {
       this._fxActive = false;
     } else {
-      this._fxActive = ModuleSettings.get("fxActive" /* fxActive */);
+      this._fxActive = ModuleSettings.get("fxActive" /* fxActive */) !== false;
     }
-    this._useFX = ModuleSettings.get("useFX" /* useFX */);
+    this._useFX = ModuleSettings.get("useFX" /* useFX */) || "off";
     if (this._useFX === "fxmaster") {
       const fxVersion = game.modules.get("fxmaster")?.version;
       if (!fxVersion || !game.modules.get("fxmaster")?.active) {
         this._useFX = "off";
         ui.notifications?.error("Disabling FXMaster because module not present");
-      } else if (fxVersion !== "3.0.0" && !VersionUtils.isMoreRecent(fxVersion, "3.0.0")) {
+      } else if (fxVersion !== "7.0.0" && !VersionUtils.isMoreRecent(fxVersion, "7.0.0")) {
         if (isClientGM()) {
-          ui.notifications?.error("FX Master found, but version prior to v3.0.0. Make sure the latest version of FX Master is installed to use for weather effects.");
-          ui.notifications?.error("Version found: " + fxVersion);
+          ui.notifications?.warn(`Night City Weather was written for FXMaster 7.5.2; found ${fxVersion}. Effects may not display correctly.`);
         }
       }
     }
-    this._activeFXMParticleEffects = ModuleSettings.get("activeFXMParticleEffects" /* activeFXMParticleEffects */);
     this._sceneReady = false;
     this.firstRefresh = true;
   }
@@ -3914,22 +1717,27 @@ var WeatherEffects = class {
   get useFX() {
     return this._useFX !== "off";
   }
+  get fxActive() {
+    return this._fxActive;
+  }
   // call when the scene is ready
   ready(weatherData) {
     this._sceneReady = true;
-    if (ModuleSettings.get("FXByScene" /* FXByScene */)) {
-      this._fxActive = SceneSettings.get("swr-fxActive" /* fxActive */);
-    } else {
-      this._fxActive = ModuleSettings.get("fxActive" /* fxActive */);
-    }
-    if (weatherData && this._fxActive)
-      this.activateFX(weatherData);
-    else if (this._lastWeatherData && this._fxActive)
-      this.activateFX(this._lastWeatherData);
+    this._fxActive = this.readFxActiveSetting();
+    if (weatherData)
+      this._lastWeatherData = weatherData;
+    void this.refresh();
+  }
+  /** Called on canvasReady: a different scene may have been opened; bring its flags in line with the current weather. */
+  sceneChanged() {
+    if (!this._sceneReady)
+      return;
+    this._fxActive = this.readFxActiveSetting();
+    void this.refresh();
   }
   async setFxActive(active) {
-    if (!this._sceneReady) return;
-    if (!this.firstRefresh && this._fxActive === active) return;
+    if (!this._sceneReady)
+      return;
     this.firstRefresh = false;
     this._fxActive = active;
     if (ModuleSettings.get("FXByScene" /* FXByScene */)) {
@@ -3937,116 +1745,192 @@ var WeatherEffects = class {
     } else {
       await ModuleSettings.set("fxActive" /* fxActive */, active);
     }
-    if (active) {
-      if (this._lastWeatherData) await this.activateFX(this._lastWeatherData);
-    } else {
-      await this.deactivateFX();
-    }
-    weatherApplication.render();
+    await this.refresh();
+    weatherApplication?.render();
   }
-  get fxActive() {
-    return this._fxActive;
+  /**
+   * Set the weather (and optionally the active strange events) and bring the scene in line.
+   * Safe to call repeatedly and from any code path; it never duplicates effects.
+   */
+  async activateFX(weatherData, eventConditions) {
+    if (weatherData)
+      this._lastWeatherData = weatherData;
+    if (eventConditions)
+      this._eventConditions = [...eventConditions];
+    await this.refresh();
   }
-  // need to turn any old ones off separately first...
-  async activateFX(weatherData) {
-    this._lastWeatherData = weatherData;
-    if (isClientGM()) {
-      if (!this._sceneReady)
-        return;
-      if (!weatherData || !this._fxActive) return;
-      await this.deactivateFX(this._useFX === "core");
-      const effectOptions = weatherData.nightCity ? nightCityFX(weatherData.nightCity.condition) : weatherData.climate != null && weatherData.humidity != null && weatherData.hexFlowerCell != null ? weatherOptions[weatherData.climate][weatherData.humidity][weatherData.hexFlowerCell]?.fx : null;
-      if (!effectOptions)
-        return;
-      switch (this._useFX) {
-        case "core":
-          await SceneSettings.currentScene?.update({ weather: effectOptions.core?.effect || "" });
-          break;
-        case "fxmaster":
-          if (effectOptions.fxMaster) {
-            const effects = effectOptions.fxMaster;
-            for (let e = 0; e < effects.length; e++) {
-              const name = `ncw-${effects[e].type}-${foundry.utils.randomID()}`;
-              if (effects[e].style === 1 /* Particle */) {
-                const options = structuredClone(effects[e].options);
-                if (options.direction && typeof options.direction === "object") {
-                  options.direction = Math.floor(Math.random() * (options.direction.end - options.direction.start)) + options.direction.start;
-                }
-                log(false, "Adding fxmaster: " + name);
-                Hooks.call("fxmaster.switchParticleEffect", {
-                  name,
-                  belowTokens: true,
-                  type: effects[e].type,
-                  options
-                });
-                this.addFXMParticleEffect(name);
-              } else if (effects[e].style === 0 /* Filter */) {
-                log(false, "Adding fxmaster: " + name);
-                await FXMASTER.filters.addFilter(name, effects[e].type, { ...effects[e].options, belowTokens: true });
-                await this.addFXMFilterEffect(name);
-              }
-            }
-          }
-          break;
-        default:
-          break;
-      }
-      if (ModuleSettings.get("playSound" /* playSound */)) {
-        await playSound(effectOptions.sound || "None" /* None */);
-      }
+  /** Remove all of this module's effects from the current scene (used when FX are switched off). */
+  async deactivateFX() {
+    const wasActive = this._fxActive;
+    this._fxActive = false;
+    try {
+      await this.refresh();
+    } finally {
+      this._fxActive = wasActive;
     }
   }
-  // if skipCore is true, won't turn off the core weather; this is for when we're doing a deactivate that's 
-  //    about to be followed by an activate.  Every scene update triggers a redraw so that creates an 
-  //    infinite loop
-  async deactivateFX(skipCore = false) {
-    if (isClientGM()) {
-      if (!skipCore && this._useFX === "core")
-        await SceneSettings.currentScene?.update({ weather: "" });
+  /** Serialized, coalescing refresh. */
+  async refresh() {
+    if (!isClientGM() || !this._sceneReady)
+      return;
+    if (this._running) {
+      this._rerun = true;
+      return this._running;
+    }
+    this._running = (async () => {
+      try {
+        do {
+          this._rerun = false;
+          await this.reconcile();
+        } while (this._rerun);
+      } catch (e) {
+        console.error("simple-weather-night-city | FX refresh failed", e);
+      } finally {
+        this._running = null;
+      }
+    })();
+    return this._running;
+  }
+  readFxActiveSetting() {
+    if (ModuleSettings.get("FXByScene" /* FXByScene */))
+      return SceneSettings.get("swr-fxActive" /* fxActive */) !== false;
+    return ModuleSettings.get("fxActive" /* fxActive */) !== false;
+  }
+  /** Console diagnostic: what the module wants on the scene and what the scene's FXMaster flags hold. */
+  report() {
+    const scene = canvas?.scene;
+    const d = this.desired();
+    return {
+      fxSetting: this._useFX,
+      fxActive: this._fxActive,
+      sceneReady: this._sceneReady,
+      weather: this._lastWeatherData?.nightCity ? `${this._lastWeatherData.nightCity.condition} ${this._lastWeatherData.nightCity.celsius}\xB0C` : null,
+      wanted: d.conditions,
+      wantedKeys: [...Object.keys(d.particles), ...Object.keys(d.filters)],
+      onScene: [...Object.keys(scene?.getFlag?.("fxmaster", "effects") ?? {}), ...Object.keys(scene?.getFlag?.("fxmaster", "filters") ?? {})]
+    };
+  }
+  desired() {
+    const nightCity = this._lastWeatherData?.nightCity;
+    const enabled = this._fxActive && this._useFX !== "off";
+    return desiredEffects(enabled ? {
+      dailyCondition: nightCity?.condition ?? null,
+      dailyTemperature: nightCity?.temperature ?? null,
+      dailyCelsius: nightCity?.celsius ?? null,
+      dailyIsStrange: !!nightCity?.strange,
+      eventConditions: this._eventConditions,
+      overcastFX: ModuleSettings.get("overcastFX" /* overcastFX */) === true
+    } : {});
+  }
+  async reconcile() {
+    const scene = canvas?.scene;
+    const desired = this.desired();
+    log(false, "FX reconcile", desired.conditions);
+    if (scene) {
+      if (this._useFX === "core") {
+        if ((scene.weather ?? "") !== desired.core)
+          await scene.update({ weather: desired.core });
+      }
       if (game.modules.get("fxmaster")?.active) {
-        const filteredEffects = SceneSettings.currentScene?.getFlag("fxmaster", "effects") ?? {};
-        for (let key in filteredEffects) {
-          if (this._activeFXMParticleEffects.includes(key)) {
-            Hooks.call("fxmaster.switchParticleEffect", { name: key });
-          }
+        const plan = planReconcile(scene.getFlag("fxmaster", "effects") ?? {}, scene.getFlag("fxmaster", "filters") ?? {}, this._useFX === "fxmaster" ? desired : {});
+        if (plan.changed) {
+          log(false, "FX plan", plan);
+          for (const update of planToUpdates(plan))
+            await scene.update(update);
         }
       }
-      await this.clearFXMParticleEffects();
-      for (let i = 0; i < this._activeFXMFilterEffects.length; i++) {
-        const effectName = this._activeFXMFilterEffects[i];
-        await FXMASTER.filters.removeFilter(effectName);
-      }
-      await this.clearFXMFilterEffects();
-      await stopSounds();
     }
-  }
-  async addFXMParticleEffect(name) {
-    this._activeFXMParticleEffects.push(name);
-    await ModuleSettings.set("activeFXMParticleEffects" /* activeFXMParticleEffects */, this._activeFXMParticleEffects);
-  }
-  async addFXMFilterEffect(name) {
-    this._activeFXMFilterEffects.push(name);
-    await ModuleSettings.set("activeFXMFilterEffects" /* activeFXMFilterEffects */, this._activeFXMFilterEffects);
-  }
-  async clearFXMParticleEffects() {
-    this._activeFXMParticleEffects = [];
-    await ModuleSettings.set("activeFXMParticleEffects" /* activeFXMParticleEffects */, this._activeFXMParticleEffects);
-  }
-  async clearFXMFilterEffects() {
-    this._activeFXMFilterEffects = [];
-    await ModuleSettings.set("activeFXMFilterEffects" /* activeFXMFilterEffects */, this._activeFXMFilterEffects);
+    const levels = ModuleSettings.get("playSound" /* playSound */) && this._useFX !== "off" ? desired.sounds ?? {} : {};
+    const signature = JSON.stringify(Object.entries(levels).sort());
+    if (signature !== this._currentSound) {
+      if (audioLocked()) {
+        if (!this._waitingForAudio) {
+          this._waitingForAudio = true;
+          void audioUnlocked().then(() => {
+            this._waitingForAudio = false;
+            this._currentSound = null;
+            void this.refresh();
+          });
+        }
+        return;
+      }
+      this._currentSound = signature;
+      try {
+        await setSounds(levels);
+      } catch (e) {
+        this._currentSound = null;
+        console.error("simple-weather-night-city | sound update failed", e);
+      }
+    }
   }
 };
 
+// src/weather/nightCityEvents.mjs
+function stampEvent(record, startTimestamp, calendar) {
+  if (!record?.strange) return record;
+  record.strange.startTimestamp = startTimestamp;
+  record.strange.endTimestamp = calendar.plusInterval(startTimestamp, strangeInterval(record.strange));
+  return record;
+}
+function eventWindow(record, calendar) {
+  if (!record?.strange) return null;
+  const s = record.strange;
+  if (Number.isFinite(s.startTimestamp) && Number.isFinite(s.endTimestamp)) return { start: s.startTimestamp, end: s.endTimestamp };
+  const d = record.date ?? (() => {
+    const [year, month, day] = String(record.key).split(":").map(Number);
+    return { year, month, day };
+  })();
+  const start = calendar.toTimestamp({ year: d.year, month: d.month, day: d.day, hour: 0, minute: 0, seconds: 0 });
+  return { start, end: calendar.plusInterval(start, strangeInterval(s)) };
+}
+function activeEvents(records, now, calendar) {
+  if (!records || !Number.isFinite(now)) return [];
+  const list = [];
+  for (const record of Object.values(records)) {
+    const w = eventWindow(record, calendar);
+    if (!w || !Number.isFinite(w.start) || !Number.isFinite(w.end)) continue;
+    if (now >= w.start && now < w.end) {
+      list.push({ key: record.key, condition: record.condition, start: w.start, end: w.end, date: record.date, duration: describeDuration(record.strange) });
+    }
+  }
+  return list.sort((a, b) => a.start - b.start);
+}
+function eventSignature(events) {
+  return events.map((e) => `${e.key}|${e.condition}`).join(";");
+}
+function mergeLegacyRecords(existing, legacy) {
+  const merged = { ...existing ?? {} };
+  let added = 0;
+  for (const [key, value] of Object.entries(legacy ?? {})) {
+    if (!(key in merged) && value && typeof value === "object") {
+      merged[key] = value;
+      added++;
+    }
+  }
+  return { merged, added };
+}
+function scheduleStrange(record, calendar, rollD24) {
+  if (!record?.strange) return record;
+  const d = record.date;
+  const midnight = calendar.toTimestamp({ year: d.year, month: d.month, day: d.day, hour: 0, minute: 0, seconds: 0 });
+  const startHour = record.strange.unit === "days" ? 0 : rollD24() - 1;
+  record.strange.startHour = startHour;
+  return stampEvent(record, calendar.plusInterval(midnight, { hour: startHour }), calendar);
+}
+function dueAnnouncements(records, now, calendar) {
+  if (!records || !Number.isFinite(now)) return [];
+  return Object.values(records).filter((r) => r?.strange && r.strange.announced === false).map((r) => ({ record: r, window: eventWindow(r, calendar) })).filter(({ window: window2 }) => window2 && now >= window2.start).sort((a, b) => a.window.start - b.window.start).map(({ record, window: window2 }) => ({ record, ended: now >= window2.end }));
+}
+
 // src/applications/WeatherApplication.ts
-init_nightCityRules();
 var weatherApplication;
 function updateWeatherApplication(weatherApp) {
   weatherApplication = weatherApp;
 }
-var SC_CLASS_FOR_TAB_EXTENDED = "fsc-c";
-var SC_CLASS_FOR_TAB_CLOSED = "fsc-d";
-var SC_CLASS_FOR_TAB_WRAPPER = "fsc-of";
+var calendarFns = {
+  toTimestamp: (d) => SimpleCalendar.api.dateToTimestamp(d),
+  plusInterval: (ts, interval) => SimpleCalendar.api.timestampPlusInterval(ts, interval)
+};
 var SC_ID_FOR_WINDOW_WRAPPER = "fsc-if";
 var SC_NOTE_WEATHER_FLAG_NAME = "dailyWeather";
 var WeatherApplication = class extends Application {
@@ -4056,12 +1940,9 @@ var WeatherApplication = class extends Application {
   // is simple calendar present?
   _manualPause = false;
   _attachedMode = false;
-  _attachModeHidden = true;
-  // like _currentlyHidden but have to track separately because that's for managing ready state not popup state
+  _attachModeHidden = false;
+  // v0.3.7 default shown; like _currentlyHidden but have to track separately because that's for managing ready state not popup state
   _simpleCalendarInstalled = false;
-  _currentClimate;
-  _currentHumidity;
-  _currentBiome;
   _currentSeason;
   _currentSeasonSync;
   _windowID = "swr-container";
@@ -4069,14 +1950,24 @@ var WeatherApplication = class extends Application {
   _windowPosition;
   _currentlyHidden = false;
   // for toggling... we DO NOT save this state
+  // Night City Edition state
+  _activeEvents = [];
+  // strange events active at the current in-game time
+  _eventSignature = "";
+  _syncBusy = false;
+  // serializes calendar-driven updates
+  _pendingSync = null;
+  _ncwSelection = { temperature: 0, condition: 0, strange: 0, durationTable: 0 };
+  // manual selectors (0-based faces), kept across re-renders
   constructor() {
     super();
     log(false, "WeatherApplication construction");
-    this._displayOptions = ModuleSettings.get("displayOptions" /* displayOptions */) || { dateBox: false, weatherBox: true, biomeBar: true, seasonBar: true };
+    this._displayOptions = ModuleSettings.get("displayOptions" /* displayOptions */) || { dateBox: true, weatherBox: true, biomeBar: false, seasonBar: true };
+    this._displayOptions = { ...this._displayOptions, dateBox: true, biomeBar: false };
     this._attachedMode = ModuleSettings.get("attachToCalendar" /* attachToCalendar */) || false;
-    this._attachModeHidden = true;
+    this._attachModeHidden = false;
     this._simpleCalendarInstalled = false;
-    this._manualPause = ModuleSettings.get("manualPause" /* manualPause */ || false);
+    this._manualPause = ModuleSettings.get("manualPause" /* manualPause */) || false;
     this._currentlyHidden = true;
     this._windowPosition = ModuleSettings.get("windowPosition" /* windowPosition */) || { left: 100, bottom: 300 };
     void this.setWeather();
@@ -4091,6 +1982,9 @@ var WeatherApplication = class extends Application {
   }
   get attachedMode() {
     return this._attachedMode;
+  }
+  get displayOptions() {
+    return this._displayOptions;
   }
   // tell application that SC is present (used for notes)
   simpleCalendarInstalled() {
@@ -4116,17 +2010,13 @@ var WeatherApplication = class extends Application {
       displayDate: this._currentWeather?.date?.display ? this._currentWeather.date.display.date : "",
       formattedDate: this._currentWeather?.date ? this._currentWeather.date.day + "/" + this._currentWeather.date.month + "/" + this._currentWeather.date.year : "",
       formattedTime: this._currentWeather?.date?.display ? this._currentWeather.date.display.time : "",
-      weekday: this._currentWeather?.date ? this._currentWeather.date.weekdays[this._currentWeather.date.dayOfTheWeek] : "",
-      currentTemperature: this._currentWeather?.nightCity ? `${this._currentWeather.nightCity.celsius}\xB0C` : this._currentWeather ? this._currentWeather.getTemperature(ModuleSettings.get("useCelsius" /* useCelsius */)) : "",
-      currentDescription: this._currentWeather ? this._currentWeather.getDescription() : "",
-      activeNightCityEvents: this.getActiveNightCityEvents(),
+      weekday: this._currentWeather?.date ? this._currentWeather.date.display?.weekday ?? "" : "",
+      currentTemperature: this._currentWeather ? this._currentWeather.getTemperature(ModuleSettings.get("useCelsius" /* useCelsius */) !== false) : "",
+      currentDescription: this.currentDescription(),
+      upcomingNote: this.upcomingNote(),
+      activeNightCityEvents: this._activeEvents.map((e) => this.describeEvent(e)),
       currentSeasonClass: this.currentSeasonClass(),
-      biomeSelections,
       seasonSelections,
-      humiditySelections,
-      climateSelections,
-      manualSelections: getManualOptionsBySeason(this._currentSeason, this._currentClimate, this._currentHumidity),
-      selectedManualOption: this.getSelectedManualOption() || getManualOptionsBySeason(this._currentSeason, this._currentClimate, this._currentHumidity)[0],
       displayOptions: this._displayOptions,
       hideCalendar: this._attachedMode || !this._calendarPresent || !this._displayOptions.dateBox,
       hideCalendarToggle: this._attachedMode || !this._calendarPresent,
@@ -4135,17 +2025,18 @@ var WeatherApplication = class extends Application {
       hideFXToggle: !weatherEffects.useFX,
       manualPause: this._manualPause,
       fxActive: weatherEffects.fxActive,
-      useCelsius: ModuleSettings.get("useCelsius" /* useCelsius */),
+      useCelsius: ModuleSettings.get("useCelsius" /* useCelsius */) !== false,
       attachedMode: this._attachedMode,
       showAttached: this._attachedMode && !this._attachModeHidden,
-      SCContainerClasses: !this._attachedMode ? "" : `${SC_CLASS_FOR_TAB_WRAPPER} sc-right ${SC_CLASS_FOR_TAB_EXTENDED}`,
+      SCContainerClasses: this._attachedMode ? "ncw-attached-wrapper" : "",
+      // v0.3.7: no longer a Simple Calendar side panel
+      compact: !!this._displayOptions.compact,
+      compactIcon: this.compactIcon(),
       windowPosition: this._attachedMode ? { bottom: 0, left: 0 } : this._windowPosition,
-      containerPosition: this._attachedMode ? "relative" : "fixed",
+      containerPosition: "fixed",
       // For attached mode, we only hide if _attachModeHidden is true
       // For non-attached mode, we hide if _currentlyHidden is true or if the user is not a GM and dialogDisplay is false
-      hideDialog: this._attachedMode && this._attachModeHidden || !this._attachedMode && (this._currentlyHidden || !(isClientGM() || ModuleSettings.get("dialogDisplay" /* dialogDisplay */))),
-      showForecast: false,
-      forecasts: []
+      hideDialog: this._attachedMode && this._attachModeHidden || !this._attachedMode && (this._currentlyHidden || !(isClientGM() || ModuleSettings.get("dialogDisplay" /* dialogDisplay */)))
     };
     return data;
   }
@@ -4195,51 +2086,37 @@ var WeatherApplication = class extends Application {
    */
   activateListeners(html) {
     if (isClientGM()) {
-      html.find("#swr-climate-selection").val(this._currentClimate);
-      html.find("#swr-humidity-selection").val(this._currentHumidity);
       if (this._currentSeasonSync) {
         html.find("#swr-season-selection").val("sync");
       } else {
         html.find("#swr-season-selection").val(this._currentSeason);
       }
-      html.find("#swr-biome-selection").val(this._currentBiome);
       html.find("#swr-weather-refresh").on("click", this.onWeatherRegenerateClick);
       html.find("#swr-chat-repost").on("click", this.onChatRepost);
-      html.find("#swr-biome-selection").on("change", this.onBiomeSelectChange);
-      html.find("#swr-climate-selection").on("change", this.onClimateSelectChange);
-      html.find("#swr-humidity-selection").on("change", this.onHumiditySelectChange);
       html.find("#swr-season-selection").on("change", this.onSeasonSelectChange);
       html.find("#swr-manual-pause").on("change", this.onManualPauseChange);
       html.find("#swr-season-bar-toggle").on("mousedown", this.onToggleSeasonBar);
-      html.find("#swr-biome-bar-toggle").on("mousedown", this.onToggleBiomeBar);
       html.find("#swr-manual-bar-toggle").on("mousedown", this.onToggleManualBar);
       html.find("#swr-fx-toggle").on("mousedown", this.onToggleFX);
-      html.find("#swr-manual-temperature").on("keydown", (e) => {
-        e.stopPropagation();
-      });
-      html.find("#swr-manual-temperature").on("keyup", (e) => {
-        e.stopPropagation();
-      });
+      this.ncwPopulateSelectors(html);
       html.find("#swr-manual-submit").on("click", this.onSubmitWeatherClick);
-      const tempElement = html.find("#swr-manual-temperature");
-      if (tempElement && !tempElement.val()) {
-      }
-      if (this._attachedMode) {
-        const observer = new MutationObserver((mutations) => {
-          mutations.forEach((mutation) => {
-            if (mutation.attributeName === "class" && $(mutation.target).hasClass(SC_CLASS_FOR_TAB_EXTENDED) && $(mutation.target).hasClass(SC_CLASS_FOR_TAB_WRAPPER) && mutation.target.id != "swr-fsc-container") {
-              this._attachModeHidden = true;
-              $("#swr-fsc-container").remove();
-            }
-          });
-        });
-        const element = $(`#${SC_ID_FOR_WINDOW_WRAPPER} .window-content`).find(`.${SC_CLASS_FOR_TAB_WRAPPER}`).last().parent();
-        if (element && element.length > 0) {
-          const target = element.get(0);
-          observer.observe(target, { attributes: true, childList: true, subtree: true });
-        }
-      }
+      html.find(".ncw-end-event").on("click", (event) => {
+        event.preventDefault();
+        const key = event.currentTarget?.dataset?.key ?? "";
+        void this.endStrangeEvent(key);
+      });
     }
+    html.find("#ncw-compact-toggle").on("click", (event) => {
+      event.preventDefault();
+      this.setCompact(true);
+    });
+    html.find("#ncw-compact").on("dblclick", (event) => {
+      event.preventDefault();
+      this.setCompact(false);
+    });
+    html.find("#ncw-compact-grip").on("mousedown", this.onMoveHandleMouseDown);
+    if (this._attachedMode)
+      queueMicrotask(() => this.calendarMoved());
     html.find("#swr-calendar-move-handle").on("mousedown", this.onMoveHandleMouseDown);
     html.find("#swr-weather-move-handle").on("mousedown", this.onMoveHandleMouseDown);
     html.find("#swr-weather-box-toggle").on("click", this.onWeatherToggleClick);
@@ -4310,17 +2187,13 @@ var WeatherApplication = class extends Application {
    * needed so that we can properly handle calendar box and sync.
    */
   ready() {
+    if (this._displayOptions.compact === void 0)
+      this._displayOptions.compact = !isClientGM();
     if (isClientGM()) {
-      if (this._currentClimate == void 0)
-        this._currentClimate = ModuleSettings.get("climate" /* climate */);
-      if (this._currentHumidity == void 0)
-        this._currentHumidity = ModuleSettings.get("humidity" /* humidity */);
       if (this._currentSeason == void 0)
         this._currentSeason = ModuleSettings.get("season" /* season */);
       if (this._currentSeasonSync == void 0)
         this._currentSeasonSync = ModuleSettings.get("seasonSync" /* seasonSync */);
-      if (this._currentBiome == void 0)
-        this._currentBiome = ModuleSettings.get("biome" /* biome */);
     }
     weatherEffects.ready(this._currentWeather);
     this._currentlyHidden = false;
@@ -4332,19 +2205,18 @@ var WeatherApplication = class extends Application {
    */
   async debugOutput() {
     let output = `
-simple-weather DEBUG OUTPUT
+simple-weather-night-city DEBUG OUTPUT
 _______________________________________
 isGM: ${isClientGM()}
 // displayOptions: ${JSON.stringify(this._displayOptions, null, 2)}
 dialogDisplay: ${ModuleSettings.get("dialogDisplay" /* dialogDisplay */)}
 calendarPresent: ${this._calendarPresent}
 manualPause: ${this._manualPause}
-currentClimate: ${this._currentClimate}
-currentHumidity: ${this._currentHumidity}
-currentBiome: ${this._currentBiome}
 currentSeason: ${this._currentSeason}
 currentSeasonSync: ${this._currentSeasonSync}
-SW version: ${game.modules.get("simple-weather")?.version},
+Night City Weather version: ${game.modules.get(module_default.id)?.version},
+nightCity: ${JSON.stringify(this._currentWeather?.nightCity ?? null)}
+activeEvents: ${JSON.stringify(this._activeEvents)}
 SC version: ${game.modules.get("foundryvtt-simple-calendar")?.version},
 FXMaster version: ${game.modules.get("fxmaster")?.version},
 ModuleSettings.dialogDisplay: ${ModuleSettings.get("dialogDisplay" /* dialogDisplay */)}
@@ -4377,201 +2249,319 @@ _______________________________________
     this.render();
   }
   /**
-   * Updates the current date/time showing in the weather dialog.  Generates new weather if the date has changed.
+   * Updates the current date/time showing in the weather dialog. Called for every world-time change.
+   * Night City: restores the saved record for a previously visited date (never rerolls), rolls once for a
+   * new date (unless paused), and refreshes the active strange events. Calls are serialized: if a call arrives
+   * while one is running, only the latest pending date is processed afterwards.
    * 
    * @param currentDate the SimpleCalendar.DateData object that contains the current date
+   * @param timestamp the world timestamp for currentDate (looked up if omitted)
    */
-  /** The DLC allows ongoing strange events alongside independently rolled daily conditions. */
-  getActiveNightCityEvents() {
-    const date = this._currentWeather?.date;
-    if (!date) return [];
-    const api = globalThis.SimpleCalendar?.api;
-    if (!api?.dateToTimestamp) return [];
-    const startOfDay = (d) => api.dateToTimestamp({ year: d.year, month: d.month, day: d.day, hour: 0, minute: 0, seconds: 0 });
-    const now = startOfDay(date);
-    const records = game.settings.get(module_default.id, "nightCityRecords");
-    return Object.values(records).flatMap((record) => {
-      if (!record?.strange) return [];
-      const d = record.date || (() => {
-        const [year, month, day] = record.key.split(":").map(Number);
-        return { year, month, day };
-      })();
-      const begin = startOfDay(d);
-      const duration = record.strange.amount * (record.strange.unit === "days" ? 86400 : record.strange.unit === "hours" ? 3600 : 60);
-      if (now < begin || now >= begin + duration) return [];
-      return [`${record.condition} (started ${d.year}/${d.month + 1}/${d.day + 1}; ${record.strange.amount} ${record.strange.unit})`];
-    });
-  }
-  _syncBusy = false;
-  _pendingDate = null;
-  async updateDateTime(currentDate) {
-    if (!currentDate) return;
+  async updateDateTime(currentDate, timestamp = null) {
+    if (!currentDate)
+      return;
     if (this._syncBusy) {
-      this._pendingDate = currentDate;
+      this._pendingSync = { date: currentDate, timestamp };
       return;
     }
     this._syncBusy = true;
     try {
-      const key = `${currentDate.year}:${currentDate.month}:${currentDate.day}`;
-      const records = game.settings.get(module_default.id, "nightCityRecords") || {};
-      const saved = records[key];
-      if (game.settings.get(module_default.id, "nightCityFreeze")) {
-        await this.render();
-        return;
-      }
-      if (saved) {
-        const restored = new WeatherData(currentDate, this.getSeason(), null, null, null, saved.fahrenheit);
-        restored.nightCity = saved;
-        if (this._currentWeather?.nightCity?.key !== key || this._currentWeather.nightCity.condition !== saved.condition) {
-          this._currentWeather = restored;
-          await this.activateWeather(restored);
-        }
-      } else if (isClientGM() && !this._manualPause && !game.settings.get(module_default.id, "nightCityFreeze")) {
-        await this.generateWeather(currentDate);
-      }
-      await this.render();
+      await this.syncToDate(currentDate, timestamp ?? this.currentTimestamp());
+    } catch (e) {
+      console.error("simple-weather-night-city | date update failed", e);
     } finally {
       this._syncBusy = false;
-      const pending = this._pendingDate;
-      this._pendingDate = null;
-      if (pending) await this.updateDateTime(pending);
+      const pending = this._pendingSync;
+      this._pendingSync = null;
+      if (pending)
+        await this.updateDateTime(pending.date, pending.timestamp);
     }
   }
+  async syncToDate(currentDate, now) {
+    if (ModuleSettings.get("nightCityFreeze" /* nightCityFreeze */)) {
+      this.render();
+      return;
+    }
+    const eventsChanged = this.refreshActiveEvents(now);
+    const key = dateKey(currentDate);
+    if (this._currentWeather?.nightCity?.key === key) {
+      this._currentWeather.date = currentDate;
+      if (eventsChanged)
+        await weatherEffects.activateFX(null, this.activeEventConditions());
+    } else {
+      const saved = this.records()[key];
+      if (saved) {
+        this._currentWeather = GenerateWeather.fromResult(currentDate, this.getSeason(), foundry.utils.deepClone(saved));
+        await this.activateWeather(this._currentWeather, false);
+      } else if (isClientGM() && !this._manualPause) {
+        await this.rollForDate(currentDate, now, false);
+      } else {
+        if (this._currentWeather)
+          this._currentWeather.date = currentDate;
+        if (eventsChanged)
+          await weatherEffects.activateFX(null, this.activeEventConditions());
+      }
+    }
+    await this.announceDueEvents(now);
+    this.render();
+  }
   /**
-   * Sets the current weather. If the GM has saved weather data, this will load it.
-   * If not, and the client is a GM, it will generate new weather. If not a GM, it
-   * will not generate new weather.
-   * 
-   * Called from outside, to load the last weather from the settings.  Also called by player 
-   * clients when GM updates the settings.
+   * Sets the current weather from the last saved weather. Called at startup, and by player clients when the
+   * GM updates the settings. Never generates: Night City weather is keyed by calendar date, so generation
+   * happens when Simple Calendar reports the date (this is what keeps a reload from rerolling today).
   */
   async setWeather() {
     const weatherData = ModuleSettings.get("lastWeatherData" /* lastWeatherData */);
-    if (weatherData) {
+    if (weatherData?.nightCity) {
       log(false, "Using saved weather data");
-      log(false, JSON.stringify(weatherData));
       this._currentWeather = weatherData;
-      weatherEffects.activateFX(weatherData);
-    } else if (isClientGM()) {
-      log(false, "No saved weather data - Generating weather");
-      await this.generateWeather(null);
+      this.refreshActiveEvents(this.currentTimestamp());
+      void weatherEffects?.activateFX(weatherData, this.activeEventConditions());
     } else {
-      log(false, "Non-GM loaded blank weather");
-      log(false, JSON.stringify(game.user));
+      log(false, "No saved Night City weather yet");
     }
-    await this.render();
+    this.render();
   }
   /**
-   * Generates new weather based on the current settings and either the given date or today's date.
-   * If the module is paused, it does nothing except update the date.  Otherwise, it generates
-   * new weather based on the current settings and then activates that weather.
-   * @param currentDate the date for which to generate weather, or null to use today's date
+   * Rolls new weather for a date, saves it as that date's record and activates it.
+   * @param overwrite true for an explicit regenerate; false only fills a date with no record
    */
-  async generateWeather(currentDate) {
-    if (this._manualPause) {
-      this._currentWeather.date = currentDate;
-    } else {
-      const season = this.getSeason();
-      this._currentWeather = await GenerateWeather.generateWeather(
-        this._currentClimate ?? 1 /* Temperate */,
-        this._currentHumidity ?? 1 /* Modest */,
-        season ?? 0 /* Spring */,
-        currentDate || globalThis.SimpleCalendar?.api?.currentDateTime?.() || null,
-        this._currentWeather || null
-      );
-      const generated = this._currentWeather.nightCity;
-      if (generated) {
-        const records = foundry.utils.deepClone(game.settings.get(module_default.id, "nightCityRecords"));
-        const first = !records[generated.key];
-        records[generated.key] = generated;
-        await game.settings.set(module_default.id, "nightCityRecords", records);
-        if (first) await ChatMessage.create({ content: `<b>Night City Weather</b><br>${generated.condition} \xB7 ${generated.celsius}\xB0C` });
-      }
-      await this.activateWeather(this._currentWeather);
-    }
-  }
-  /**
-   * Generates weather for a specific manual weather option, temperature, and date.  Will prompt 
-   * to overwrite forecasts but only if it's a "natural" "weather
-   * 
-   * @param currentDate The current date to use, or null if none.
-   * @param temperature The temperature to use.
-   * @param weatherIndex The index into the set of manual options.
-   */
-  /** Seasonal RAW manual selection; preserves the original application's rendering and FX path. */
-  async setNightCityManualWeather() {
-    const date = globalThis.SimpleCalendar?.api?.currentDateTime?.() || this._currentWeather?.date;
-    if (!date) {
-      ui.notifications.warn("Simple Calendar date unavailable");
+  async rollForDate(currentDate, now, overwrite) {
+    if (!isClientGM())
+      return;
+    const key = dateKey(currentDate);
+    const records = this.records();
+    if (!overwrite && records[key]) {
+      this._currentWeather = GenerateWeather.fromResult(currentDate, this.getSeason(), foundry.utils.deepClone(records[key]));
+      await this.activateWeather(this._currentWeather, false);
       return;
     }
-    const table = SEASONS[seasonForMonth(date.month)];
-    const optionHTML = (items) => items.map((text, index) => `<option value="${index}">${index + 1}. ${text}</option>`).join("");
-    const temperatures = table.temperature.map((t) => `${t[0]} \xB7 ${t[1]}\xB0C`);
-    const conditions = table.condition;
-    const content = `<form><div class="form-group"><label>Temperature</label><select name="ncw-temp">${optionHTML(temperatures)}</select></div>
-      <div class="form-group"><label>Current Conditions</label><select name="ncw-condition">${optionHTML(conditions)}</select></div>
-      <div class="form-group"><label>Strange Weather</label><select name="ncw-strange" disabled>${optionHTML([...STRANGE])}</select></div>
-      <div class="form-group"><label>Duration roll</label><select name="ncw-duration" disabled>${optionHTML(["1", "2", "3", "4", "5", "6"])}</select></div></form>`;
-    const hook = Hooks.on("renderDialog", (_dialog, html) => {
-      const select = html.find("[name=ncw-condition]");
-      if (!select.length) return;
-      const toggle = () => html.find("[name=ncw-strange],[name=ncw-duration]").prop("disabled", Number(select.val()) !== 5);
-      select.on("change", toggle);
-      toggle();
-      Hooks.off("renderDialog", hook);
-    });
-    let choice;
-    try {
-      choice = await Dialog.prompt({ title: "Night City Weather: Set Manually", content, callback: (html) => ({
-        temperatureRoll: Number(html.find("[name=ncw-temp]").val()) + 1,
-        conditionRoll: Number(html.find("[name=ncw-condition]").val()) + 1,
-        strangeRoll: Number(html.find("[name=ncw-strange]").val()) + 1,
-        durationRoll: Number(html.find("[name=ncw-duration]").val()) + 1
-      }) });
-    } finally {
-      Hooks.off("renderDialog", hook);
+    const weather = GenerateWeather.generateWeather(this.generationSeason(), currentDate);
+    const result = weather.nightCity;
+    let pendingNote = "";
+    if (result.strange) {
+      scheduleStrange(result, calendarFns, () => die(24));
+      const started = Number.isFinite(now) && now >= result.strange.startTimestamp;
+      result.strange.announced = started;
+      if (!started)
+        pendingNote = `Hidden from players until it starts: <b>${result.condition}</b> at ${this.formatTimestamp(result.strange.startTimestamp)}, lasting ${result.strange.amount} ${result.strange.unit}.`;
     }
-    if (!choice) return;
-    const rolls = [choice.temperatureRoll, choice.conditionRoll, choice.strangeRoll, choice.durationRoll];
-    let i = 0;
-    const { generateNightCityWeather: generateNightCityWeather2 } = await Promise.resolve().then(() => (init_nightCityRules(), nightCityRules_exports));
-    const result = generateNightCityWeather2({ year: date.year, month: date.month, day: date.day }, () => {
-      const index = i++;
-      const sides = index === 2 ? 10 : 6;
-      return ((rolls[index] || 1) - 0.5) / sides;
-    });
-    const weather = new WeatherData(date, this.getSeason(), null, null, null, result.fahrenheit);
-    weather.nightCity = result;
+    await this.saveRecord(result, now);
     this._currentWeather = weather;
-    const records = foundry.utils.deepClone(game.settings.get(module_default.id, "nightCityRecords"));
-    records[result.key] = result;
-    await game.settings.set(module_default.id, "nightCityRecords", records);
-    await this.activateWeather(weather);
-    await this.render();
+    this.refreshActiveEvents(now);
+    await this.activateWeather(weather, true, { pendingNote });
+  }
+  /** "June 25, 2046 09:00" for a timestamp (empty if Simple Calendar can't format it). */
+  formatTimestamp(ts) {
+    try {
+      const d = SimpleCalendar.api.timestampToDate(ts);
+      return d?.display ? `${d.display.date} ${d.display.time}` : "";
+    } catch {
+      return "";
+    }
   }
   /**
-   * Generates weather for a specific climate, humidity, and hex flower cell.
-   * 
-   * @param climate The climate to use.
-   * @param humidity The humidity to use.
-   * @param hexFlowerCell The hex flower cell to use.
-   * 
-   * @remarks
-   * This function is used by the weather generation options in the configuration window
-   * to generate weather for a specific climate, humidity, and hex flower cell.
-   * 
+   * Announce strange events whose start time has been reached: public weather post naming the event, GM reminder,
+   * and (through the active-event refresh) FX and sound. Each record is announced once; an event that was skipped
+   * entirely (time jumped past its end) is marked without a post.
+   */
+  async announceDueEvents(now) {
+    if (!isClientGM() || !Number.isFinite(now))
+      return;
+    const due = dueAnnouncements(this.records(), now, calendarFns);
+    if (!due.length)
+      return;
+    const records = foundry.utils.deepClone(this.records());
+    for (const { record } of due)
+      records[record.key].strange.announced = true;
+    await ModuleSettings.set("nightCityRecords" /* nightCityRecords */, records);
+    for (const { record, ended } of due) {
+      if (this._currentWeather?.nightCity?.key === record.key)
+        this._currentWeather.nightCity = foundry.utils.deepClone(records[record.key]);
+      if (ended || !ModuleSettings.get("outputWeatherChat" /* outputWeatherToChat */))
+        continue;
+      const weather = GenerateWeather.fromResult(this._currentWeather?.date ?? null, this.getSeason(), foundry.utils.deepClone(records[record.key]));
+      await GenerateWeather.outputWeatherToChat(weather, [], { begins: true });
+    }
+    this.refreshActiveEvents(now);
+    await weatherEffects.activateFX(this._currentWeather ?? null, this.activeEventConditions());
+    if (this._currentWeather)
+      await ModuleSettings.set("lastWeatherData" /* lastWeatherData */, this._currentWeather);
+  }
+  /** Adds event timestamps (for strange weather) and saves the record for its date. */
+  async saveRecord(result, now) {
+    if (result.strange && Number.isFinite(now) && !Number.isFinite(result.strange.startTimestamp))
+      stampEvent(result, now, calendarFns);
+    const records = foundry.utils.deepClone(this.records());
+    records[result.key] = foundry.utils.deepClone(result);
+    await ModuleSettings.set("nightCityRecords" /* nightCityRecords */, records);
+  }
+  records() {
+    return ModuleSettings.get("nightCityRecords" /* nightCityRecords */) || {};
+  }
+  currentTimestamp() {
+    try {
+      const ts = SimpleCalendar.api.timestamp();
+      return Number.isFinite(ts) ? ts : null;
+    } catch {
+      return null;
+    }
+  }
+  currentCalendarDate() {
+    try {
+      return SimpleCalendar.api.timestampToDate(SimpleCalendar.api.timestamp());
+    } catch {
+      return this._currentWeather?.date || null;
+    }
+  }
+  /** Recalculate active strange events at `now`; returns true if the set changed. */
+  refreshActiveEvents(now) {
+    let events = [];
+    try {
+      if (Number.isFinite(now))
+        events = activeEvents(this.records(), now, calendarFns);
+    } catch (e) {
+      console.error("simple-weather-night-city | event calculation failed", e);
+    }
+    this._activeEvents = events;
+    const signature = eventSignature(events);
+    const changed = signature !== this._eventSignature;
+    this._eventSignature = signature;
+    return changed;
+  }
+  activeEventConditions() {
+    return this._activeEvents.map((e) => e.condition);
+  }
+  describeEvent(event) {
+    let ends = "";
+    try {
+      const end = SimpleCalendar.api.timestampToDate(event.end);
+      ends = end?.display ? `${end.display.date} ${end.display.time}` : "";
+    } catch {
+      ends = "";
+    }
+    return { key: event.key, condition: event.condition, title: `Active: ${event.condition}`, meta: `Lasts ${event.duration}${ends ? ` | ends ${ends}` : ""}` };
+  }
+  currentDescription() {
+    if (!this._currentWeather)
+      return "";
+    const nightCity = this._currentWeather.nightCity;
+    if (nightCity?.strange?.announced === false)
+      return "Strange Weather";
+    if (nightCity?.strange && !this._activeEvents.some((e) => e.key === nightCity.key))
+      return `${nightCity.condition} (ended)`;
+    return this._currentWeather.getDescription();
+  }
+  /** GM only: the pre-rolled Strange Weather that hasn't started yet, e.g. "Upcoming: Dust Storm at 16:00 (30 minutes)". */
+  upcomingNote() {
+    const nightCity = this._currentWeather?.nightCity;
+    if (!isClientGM() || nightCity?.strange?.announced !== false)
+      return "";
+    const at = this.formatTimestamp(nightCity.strange.startTimestamp).split(" ").pop();
+    return `Upcoming: ${nightCity.condition} at ${at} (${nightCity.strange.amount} ${nightCity.strange.unit})`;
+  }
+  /** Original season selector: null when synced (the Night City tables then follow the calendar month). */
+  generationSeason() {
+    const sync = this._currentSeasonSync ?? ModuleSettings.get("seasonSync" /* seasonSync */);
+    const season = this._currentSeason ?? ModuleSettings.get("season" /* season */);
+    return sync === false && season != null ? season : null;
+  }
+  /** Season table used by the manual selectors. */
+  ncwSelectedSeason() {
+    const season = this.generationSeason();
+    if (season != null && SEASON_BY_SW_INDEX[season])
+      return SEASON_BY_SW_INDEX[season];
+    const month = this.currentCalendarDate()?.month ?? this._currentWeather?.date?.month ?? 0;
+    return seasonForMonth(month);
+  }
+  /** Fill the four Night City selectors for the selected season and keep the GM's choices across re-renders. */
+  ncwPopulateSelectors(html) {
+    const table = SEASONS[this.ncwSelectedSeason()];
+    if (!table)
+      return;
+    const fill = (id2, labels, selected) => {
+      const select = html.find(id2);
+      if (!select.length)
+        return;
+      select.empty();
+      labels.forEach((label2, index) => select.append(new Option(`${index + 1}. ${label2}`, String(index))));
+      select.val(String(selected < labels.length ? selected : 0));
+    };
+    fill("#ncw-temp", table.temperature.map((t) => `${t[0]} (${t[1]}\xB0C)`), this._ncwSelection.temperature);
+    fill("#ncw-condition", [...table.condition].map((c) => c === "Strange" ? "Strange Weather" : c), this._ncwSelection.condition);
+    fill("#ncw-strange", STRANGE.map((c) => c === "Temperature Extreme" ? "Cold Snap / Heat Wave" : c), this._ncwSelection.strange);
+    fill("#ncw-duration", [...DURATION_LABELS], this._ncwSelection.durationTable);
+    const toggle = () => {
+      const strange = Number(html.find("#ncw-condition").val()) === 5;
+      html.find("#ncw-strange,#ncw-duration").prop("disabled", !strange);
+    };
+    const remember = (id2, field) => {
+      html.find(id2).on("change", (event) => {
+        this._ncwSelection[field] = Number(event.target.value) || 0;
+        toggle();
+      });
+      html.find(id2).on("keydown keyup", (e) => {
+        e.stopPropagation();
+      });
+    };
+    remember("#ncw-temp", "temperature");
+    remember("#ncw-condition", "condition");
+    remember("#ncw-strange", "strange");
+    remember("#ncw-duration", "durationTable");
+    toggle();
+  }
+  /** Apply the manual selection to the current date and post it to chat like newly rolled weather (v0.3.3). A manual strange event starts now. */
+  async setNightCityManualWeather() {
+    if (!isClientGM())
+      return;
+    const date = this.currentCalendarDate();
+    if (!date) {
+      ui.notifications?.warn("Night City Weather: Simple Calendar date unavailable");
+      return;
+    }
+    const sel = this._ncwSelection;
+    const faces = { temperature: sel.temperature + 1, condition: sel.condition + 1, strange: sel.strange + 1, durationTable: sel.durationTable + 1 };
+    const weather = GenerateWeather.createManual(date, this.ncwSelectedSeason(), faces);
+    const now = this.currentTimestamp();
+    await this.saveRecord(weather.nightCity, now);
+    this._currentWeather = weather;
+    this.refreshActiveEvents(now);
+    await this.activateWeather(weather, true);
+    this.render();
+  }
+  /**
+   * GM: end an active strange event now (it keeps its record; only its end time moves to the current in-game time).
+   * Revisiting an earlier time inside its original window still shows it, which matches the history.
+   */
+  async endStrangeEvent(key) {
+    if (!isClientGM())
+      return;
+    const now = this.currentTimestamp();
+    const records = foundry.utils.deepClone(this.records());
+    const record = records[key];
+    if (!record?.strange || !Number.isFinite(now))
+      return;
+    const window2 = eventWindow(record, calendarFns);
+    if (!window2 || now >= window2.end)
+      return;
+    record.strange.startTimestamp = window2.start;
+    record.strange.endTimestamp = Math.max(window2.start, now);
+    record.strange.endedEarly = true;
+    await ModuleSettings.set("nightCityRecords" /* nightCityRecords */, records);
+    if (this._currentWeather?.nightCity?.key === key)
+      this._currentWeather.nightCity = foundry.utils.deepClone(record);
+    this.refreshActiveEvents(now);
+    await weatherEffects.activateFX(this._currentWeather ?? null, this.activeEventConditions());
+    if (this._currentWeather)
+      await ModuleSettings.set("lastWeatherData" /* lastWeatherData */, this._currentWeather);
+    this.render();
+  }
+  /**
+   * Night City has no climate/humidity/hex cells, so the upstream API call can't be honoured.
    * @internal
    */
-  setSpecificWeather(climate, humidity, hexFlowerCell) {
-    const season = this.getSeason();
-    log(false, "Running weather for " + weatherDescriptions[climate][humidity][hexFlowerCell]);
-    const result = GenerateWeather.createSpecificWeather(this._currentWeather?.date || null, climate, humidity, hexFlowerCell);
-    if (result) {
-      this._currentWeather = result;
-      this.activateWeather(this._currentWeather);
-      this.render();
-    }
+  setSpecificWeather() {
+    ui.notifications?.warn("Night City Weather: runWeather() is not available; use the manual selectors instead.");
   }
   /**
    * Marks the calendar as present and triggers a re-render of the application.
@@ -4581,20 +2571,26 @@ _______________________________________
     this.render();
   }
   /**
-   * Activates the given weather data; saves to settings, output to chat, display FX, and save to calendar notes if enabled.
+   * Activates the given weather data; output to chat (if requested and enabled), display FX, save to calendar
+   * notes if enabled, and save as the last weather (which also updates player clients).
    * @param weatherData the WeatherData to activate
+   * @param postToChat true only for newly rolled weather (new date or explicit regenerate)
    */
-  async activateWeather(weatherData) {
+  async activateWeather(weatherData, postToChat, chatOptions = {}) {
     if (isClientGM()) {
-      if (ModuleSettings.get("outputWeatherChat" /* outputWeatherToChat */)) {
-        GenerateWeather.outputWeatherToChat(weatherData);
+      if (postToChat && ModuleSettings.get("outputWeatherChat" /* outputWeatherToChat */)) {
+        await GenerateWeather.outputWeatherToChat(weatherData, this.otherActiveEvents(weatherData), chatOptions);
       }
-      await weatherEffects.activateFX(weatherData);
+      await weatherEffects.activateFX(weatherData, this.activeEventConditions());
       if (ModuleSettings.get("storeInSCNotes" /* storeInSCNotes */)) {
         await this.saveWeatherToCalendarNote(weatherData);
       }
-      await ModuleSettings.set("lastWeatherData" /* lastWeatherData */, this._currentWeather);
+      await ModuleSettings.set("lastWeatherData" /* lastWeatherData */, weatherData);
     }
+  }
+  /** Active strange events other than the one rolled for this weather's own date. */
+  otherActiveEvents(weatherData) {
+    return this._activeEvents.filter((e) => e.key !== weatherData?.nightCity?.key);
   }
   // save the weather to a calendar note
   async saveWeatherToCalendarNote(weatherData) {
@@ -4617,33 +2613,17 @@ _______________________________________
     const newNote = await SimpleCalendar.api.addNote(noteTitle, noteContent, theDate, theDate, true);
     await newNote?.setFlag(module_default.id, SC_NOTE_WEATHER_FLAG_NAME, weatherData);
   }
-  // has the date part changed
-  hasDateChanged(currentDate) {
-    const previous = this._currentWeather?.date;
-    if (!previous && currentDate || previous && !currentDate)
-      return true;
-    if (!previous && !currentDate)
-      return false;
-    if (this.isDateTimeValid(currentDate)) {
-      if (currentDate.day !== previous.day || currentDate.month !== previous.month || currentDate.year !== previous.year) {
-        return true;
-      }
-    }
-    return false;
-  }
-  isDateTimeValid(date) {
-    if (this.isDefined(date.second) && this.isDefined(date.minute) && this.isDefined(date.day) && this.isDefined(date.month) && this.isDefined(date.year)) {
-      return true;
-    }
-    return false;
-  }
-  isDefined(value) {
-    return value !== void 0 && value !== null;
-  }
   // access the current selections
   getSeason() {
     if (this._currentSeasonSync) {
-      return this._currentWeather.simpleCalendarSeason;
+      const fromCalendar = this._currentWeather?.simpleCalendarSeason ?? null;
+      if (fromCalendar != null)
+        return fromCalendar;
+      const month = this._currentWeather?.date?.month;
+      if (month == null)
+        return null;
+      const index = SEASON_BY_SW_INDEX.indexOf(seasonForMonth(month));
+      return index >= 0 ? index : null;
     } else {
       return this._currentSeason;
     }
@@ -4655,69 +2635,31 @@ _______________________________________
   // just output the current weather to the chat again
   onChatRepost = (event) => {
     event.preventDefault();
-    if (isClientGM()) {
-      GenerateWeather.outputWeatherToChat(this._currentWeather);
+    if (isClientGM() && this._currentWeather) {
+      void GenerateWeather.outputWeatherToChat(this._currentWeather, this.otherActiveEvents(this._currentWeather));
     }
   };
+  /** Explicit regenerate (button or keybinding): rerolls the current date, replaces its record and posts once. */
   async regenerateWeather() {
-    if (isClientGM()) {
-      await this.generateWeather(this._currentWeather?.date || null);
-      ModuleSettings.set("lastWeatherData" /* lastWeatherData */, this._currentWeather);
-      await this.render();
+    if (isClientGM() && !this._manualPause) {
+      const date = this.currentCalendarDate();
+      if (!date)
+        return;
+      await this.rollForDate(date, this.currentTimestamp(), true);
+      this.render();
     }
   }
   onSeasonSelectChange = (event) => {
     const target = event.originalEvent?.target;
     if (target.value === "sync") {
       this._currentSeasonSync = true;
-      this._currentSeason = Number(this._currentWeather.simpleCalendarSeason);
+      this._currentSeason = Number(this._currentWeather?.simpleCalendarSeason ?? this._currentSeason ?? 0);
     } else {
       this._currentSeasonSync = false;
       this._currentSeason = Number(target.value);
     }
     ModuleSettings.set("seasonSync" /* seasonSync */, this._currentSeasonSync);
     ModuleSettings.set("season" /* season */, this._currentSeason);
-    this.render(false);
-  };
-  onClimateSelectChange = (event) => {
-    const target = event.originalEvent?.target;
-    this._currentClimate = Number(target.value);
-    ModuleSettings.set("climate" /* climate */, this._currentClimate);
-    jQuery(document).find("#swr-biome-selection").val("");
-    this._currentBiome = "";
-    ModuleSettings.set("biome" /* biome */, "");
-    this.render(false);
-  };
-  onHumiditySelectChange = (event) => {
-    const target = event.originalEvent?.target;
-    this._currentHumidity = Number(target.value);
-    ModuleSettings.set("humidity" /* humidity */, this._currentHumidity);
-    jQuery(document).find("#swr-biome-selection").val("");
-    this._currentBiome = "";
-    ModuleSettings.set("biome" /* biome */, "");
-    this.render(false);
-  };
-  onBiomeSelectChange = (event) => {
-    const target = event.originalEvent?.target;
-    if (!target.value)
-      return;
-    const biomeMapping = biomeMappings[target.value];
-    if (biomeMapping) {
-      this._currentBiome = target.value;
-      ModuleSettings.set("biome" /* biome */, this._currentBiome);
-      const climate = document.getElementById("swr-climate-selection");
-      if (climate) {
-        climate.value = String(biomeMapping.climate);
-        this._currentClimate = biomeMapping.climate;
-        ModuleSettings.set("climate" /* climate */, biomeMapping.climate);
-      }
-      const humidity = document.getElementById("swr-humidity-selection");
-      if (humidity) {
-        humidity.value = String(biomeMapping.humidity);
-        this._currentHumidity = biomeMapping.humidity;
-        ModuleSettings.set("humidity" /* humidity */, biomeMapping.humidity);
-      }
-    }
     this.render(false);
   };
   onManualPauseChange = (event) => {
@@ -4741,10 +2683,6 @@ _______________________________________
     this._displayOptions.seasonBar = !this._displayOptions.seasonBar;
     this.updateDisplayOptions(this._displayOptions);
   };
-  onToggleBiomeBar = () => {
-    this._displayOptions.biomeBar = !this._displayOptions.biomeBar;
-    this.updateDisplayOptions(this._displayOptions);
-  };
   onToggleManualBar = () => {
     this._displayOptions.manualBar = !this._displayOptions.manualBar;
     this.updateDisplayOptions(this._displayOptions);
@@ -4764,47 +2702,8 @@ _______________________________________
       this.render();
     }
   }
-  onManualTempInput = (event) => {
-    event?.stopPropagation();
-    const btn = document.getElementById("swr-manual-submit");
-    btn.disabled = !this.isTempValid();
-  };
-  isTempValid() {
-    const input = document.getElementById("swr-manual-temperature");
-    const inputValue = input?.value;
-    return /^-?[0-9]+$/.test(inputValue);
-  }
   onSubmitWeatherClick = () => {
     void this.setNightCityManualWeather();
-  };
-  // returns the currently selected manual option in the dropdown (not necessarily what
-  //   the current weather is)
-  getSelectedManualOption = () => {
-    const select = document.getElementById("swr-manual-weather-selection");
-    if (!select)
-      return null;
-    const selectedValue = select.value;
-    const season = this.getSeason();
-    if (season === null || !selectedValue)
-      return null;
-    return getManualOptionsBySeason(season, this._currentClimate, this._currentHumidity)[selectedValue];
-  };
-  onManualWeatherChange = async () => {
-    const option = this.getSelectedManualOption();
-    if (option == null)
-      return;
-    const temp = document.getElementById("swr-manual-temperature");
-    if (option.valid) {
-      if (ModuleSettings.get("useCelsius" /* useCelsius */)) {
-        temp.value = Math.round((option.temperature - 32) * 5 / 9).toString();
-      } else {
-        temp.value = option.temperature.toString();
-      }
-    } else {
-      temp.value = "";
-    }
-    this.onManualTempInput();
-    await this.render();
   };
   // get the class to apply to get the proper icon by season
   currentSeasonClass = function() {
@@ -4820,28 +2719,95 @@ _______________________________________
     }
     return "";
   };
-  // override this function to handle the compact case
+  /** Collapse to / expand from the compact strip (per client, kept in the display options). */
+  setCompact(compact) {
+    this.updateDisplayOptions({ compact });
+  }
+  /** Font Awesome icon for the compact strip. */
+  compactIcon() {
+    const nightCity = this._currentWeather?.nightCity;
+    if (!nightCity)
+      return "fa-cloud-sun";
+    if (nightCity.strange?.announced === false)
+      return "fa-circle-question";
+    const c = String(nightCity.condition).toLowerCase();
+    if (c === "clear") return "fa-sun";
+    if (c === "overcast") return "fa-cloud";
+    if (c === "flooding") return "fa-water";
+    if (c.startsWith("light rain") || c === "blood rain" || c === "acid rain") return "fa-cloud-rain";
+    if (c.startsWith("heavy rain")) return "fa-cloud-showers-heavy";
+    if (c === "deadly thunderstorm") return "fa-cloud-bolt";
+    if (c === "radioactive windstorm") return "fa-radiation";
+    if (c === "inversion smog") return "fa-smog";
+    if (c === "ash storm" || c === "dust storm") return "fa-wind";
+    if (c === "cold snap") return "fa-snowflake";
+    if (c === "heat wave") return "fa-temperature-high";
+    if (c === "blackout") return "fa-plug-circle-xmark";
+    return "fa-cloud-sun";
+  }
+  // ---- v0.3.7: attached mode sits directly below the Simple Calendar window and follows it
+  _scObserved = null;
+  _scMutation = null;
+  _scResize = null;
+  _windowResizeHooked = false;
+  /** Re-attach observers if Simple Calendar's window changed, then reposition. Safe to call any time. */
+  calendarMoved() {
+    if (!this._attachedMode || typeof document === "undefined")
+      return;
+    const sc = document.getElementById(SC_ID_FOR_WINDOW_WRAPPER);
+    if (sc !== this._scObserved) {
+      this._scMutation?.disconnect();
+      this._scResize?.disconnect();
+      this._scObserved = sc;
+      if (sc) {
+        this._scMutation = new MutationObserver(() => this.positionBelowCalendar());
+        this._scMutation.observe(sc, { attributes: true, attributeFilter: ["style", "class"] });
+        if (typeof ResizeObserver !== "undefined") {
+          this._scResize = new ResizeObserver(() => this.positionBelowCalendar());
+          this._scResize.observe(sc);
+        }
+      }
+    }
+    if (!this._windowResizeHooked && typeof window !== "undefined") {
+      this._windowResizeHooked = true;
+      window.addEventListener("resize", () => this.positionBelowCalendar());
+    }
+    this.positionBelowCalendar();
+  }
+  /** Put our window directly under Simple Calendar's window, same left edge and width; hide it while SC is closed. */
+  positionBelowCalendar() {
+    const el = document.getElementById(this._windowID);
+    if (!el)
+      return;
+    const sc = document.getElementById(SC_ID_FOR_WINDOW_WRAPPER);
+    const visible = !!sc && sc.isConnected && getComputedStyle(sc).display !== "none" && !sc.classList.contains("minimized");
+    el.classList.toggle("ncw-no-calendar", !visible);
+    if (!visible || !sc)
+      return;
+    const r = sc.getBoundingClientRect();
+    el.style.position = "fixed";
+    el.style.left = `${Math.round(r.left)}px`;
+    el.style.top = `${Math.round(r.bottom)}px`;
+    el.style.bottom = "auto";
+    el.style.width = `${Math.round(r.width)}px`;
+    el.style.zIndex = String(Number(getComputedStyle(sc).zIndex) || 30);
+  }
+  // override this function to handle the attached case: our own element in the page body, kept below
+  //    Simple Calendar (v0.3.7; it used to be a side panel inside Simple Calendar's window)
   _injectHTML(html) {
     if (this._attachedMode) {
-      if (!this._attachModeHidden) {
-        const existingPanels = $(`#${SC_ID_FOR_WINDOW_WRAPPER} .window-content`).find(`.${SC_CLASS_FOR_TAB_WRAPPER}.${SC_CLASS_FOR_TAB_EXTENDED}`);
-        existingPanels.addClass(SC_CLASS_FOR_TAB_CLOSED).removeClass(SC_CLASS_FOR_TAB_EXTENDED);
-        if ($("#swr-fsc-container").length === 0) {
-          const siblingPanels = $(`#${SC_ID_FOR_WINDOW_WRAPPER} .window-content`).find(`.${SC_CLASS_FOR_TAB_WRAPPER}.${SC_CLASS_FOR_TAB_CLOSED}`);
-          siblingPanels.last().parent().append(html);
-        } else {
-          $("#swr-fsc-container").replaceWith(html);
-        }
-      } else {
+      if (this._attachModeHidden) {
         $("#swr-fsc-container").remove();
+        return;
       }
+      if ($("#swr-fsc-container").length)
+        $("#swr-fsc-container").replaceWith(html);
+      else
+        $("body").append(html);
+      queueMicrotask(() => this.calendarMoved());
     } else {
       super._injectHTML(html);
     }
-  }
-  // load the next few days of forecasts to display
-  getForecasts() {
-    return [];
   }
 };
 
@@ -4899,32 +2865,519 @@ var KeyBindings = class {
   }
 };
 
+// src/conditions/packSeeder.ts
+var hashOf = (doc) => doc?.flags?.[MODULE_ID]?.hash;
+function planPack(existing, wanted) {
+  const have = new Map(existing.map((d) => [d.id, d.hash]));
+  const wantedIds = new Set(wanted.map((d) => d._id));
+  const create = wanted.filter((d) => have.get(d._id) !== hashOf(d));
+  const stale = create.filter((d) => have.has(d._id)).map((d) => d._id);
+  const extra = existing.filter((d) => !wantedIds.has(d.id)).map((d) => d.id);
+  return { create, remove: [...stale, ...extra] };
+}
+async function seedOne({ pack: name, docs, documentName }) {
+  const pack = game.packs?.get(`${MODULE_ID}.${name}`);
+  if (!pack)
+    return 0;
+  const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.hash`] });
+  const existing = Array.from(index).map((e) => ({ id: e._id, hash: e.flags?.[MODULE_ID]?.hash ?? e[`flags.${MODULE_ID}.hash`] }));
+  const { create, remove } = planPack(existing, docs);
+  if (!create.length && !remove.length)
+    return 0;
+  const wasLocked = !!pack.locked;
+  if (wasLocked)
+    await pack.configure({ locked: false });
+  try {
+    const cls = documentName === "Item" ? Item : RollTable;
+    if (remove.length)
+      await cls.deleteDocuments(remove, { pack: pack.collection });
+    if (create.length)
+      await cls.createDocuments(create.map((d) => foundry.utils.deepClone(d)), { pack: pack.collection, keepId: true });
+  } finally {
+    if (wasLocked)
+      await pack.configure({ locked: true });
+  }
+  return create.length;
+}
+async function seedPacks() {
+  if (game.system?.id !== SYSTEM_ID || !game.user?.isGM)
+    return;
+  const activeGM = game.users?.activeGM;
+  if (activeGM && activeGM.id !== game.user.id)
+    return;
+  const written = await seedOne({ pack: ITEM_PACK, docs: CONDITIONS.map((c) => itemData(c)), documentName: "Item" }) + await seedOne({ pack: TABLE_PACK, docs: tableData(), documentName: "RollTable" });
+  if (written)
+    console.log(`${MODULE_ID} | compendiums updated (${written} documents)`);
+}
+
+// src/conditions/conditions.ts
+var conditionOf = (item) => item?.flags?.[MODULE_ID]?.condition ?? null;
+var actorItems = (actor) => actor?.items?.contents ?? Array.from(actor?.items ?? []);
+var conditionItems = (actor, key) => actorItems(actor).filter((i) => conditionOf(i) === key);
+var statusOf = (effect) => {
+  const list = effect?.statuses ? Array.from(effect.statuses) : [];
+  return list.find((s) => typeof s === "string" && s.startsWith(STATUS_PREFIX)) ?? null;
+};
+var report = (what) => (e) => ui.notifications?.error(`Night City Weather: ${what} failed (${e?.message ?? e})`);
+var gmWhisper = () => ChatMessage.getWhisperRecipients("GM")?.map((u) => u.id) || [];
+var SPEAKER = { alias: "Night City Weather" };
+async function addCondition(actor, key) {
+  const condition = conditionByKey(key);
+  if (!actor || !condition || conditionItems(actor, key).length)
+    return false;
+  let data = null;
+  try {
+    const doc = await fromUuid(itemUuid(key));
+    data = doc?.toObject?.() ?? null;
+  } catch {
+    data = null;
+  }
+  data ??= itemData(condition);
+  delete data._id;
+  foundry.utils.setProperty(data, "_stats.compendiumSource", itemUuid(key));
+  await actor.createEmbeddedDocuments("Item", [data]);
+  return true;
+}
+async function removeCondition(actor, key) {
+  const ids = conditionItems(actor, key).map((i) => i.id);
+  if (!ids.length)
+    return false;
+  await actor.deleteEmbeddedDocuments("Item", ids);
+  return true;
+}
+async function toggleCondition(actor, key) {
+  if (conditionItems(actor, key).length) {
+    await removeCondition(actor, key);
+    return false;
+  }
+  await addCondition(actor, key);
+  return true;
+}
+function hudEntries(actor) {
+  return CONDITIONS.map((c) => ({
+    key: c.key,
+    id: statusId(c.key),
+    name: itemName(c),
+    img: `${ICON_PATH}/${c.icon}.svg`,
+    active: conditionItems(actor, c.key).length > 0
+  }));
+}
+function decorateTokenHud(hud, root) {
+  const actor = hud?.object?.actor;
+  const tray = root?.querySelector?.(".status-effects:not(.pneuma-combat-menu)") ?? null;
+  if (!actor || !tray)
+    return;
+  tray.querySelectorAll(`[data-status-id^="${STATUS_PREFIX}"], .ncw-status-group`).forEach((el) => el.remove());
+  const entries = hudEntries(actor);
+  const grouped = !!tray.dataset.pneumaGrouped;
+  let container = tray;
+  if (grouped) {
+    const details = document.createElement("details");
+    details.className = "pneuma-status-group ncw-status-group";
+    details.open = entries.some((e) => e.active);
+    const summary = document.createElement("summary");
+    summary.textContent = "Night City Weather";
+    container = document.createElement("div");
+    container.className = "pneuma-status-grid";
+    details.append(summary, container);
+    tray.append(details);
+  }
+  for (const entry of entries) {
+    const icon2 = document.createElement("img");
+    icon2.className = `effect-control ncw-effect-control${entry.active ? " active" : ""}`;
+    icon2.dataset.statusId = entry.id;
+    icon2.src = entry.img;
+    icon2.title = entry.name;
+    icon2.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void toggleCondition(actor, entry.key).then((active) => icon2.classList.toggle("active", active)).catch(report("toggle"));
+    });
+    icon2.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    container.append(icon2);
+  }
+}
+function tokenAt(x, y) {
+  const tokens = [...canvas?.tokens?.placeables ?? []].reverse();
+  return tokens.find((t) => t.visible !== false && t.bounds?.contains?.(x, y)) ?? null;
+}
+function droppedCondition(data) {
+  if (data?.type !== "Item" || typeof data.uuid !== "string")
+    return null;
+  const id2 = data.uuid.split(".").pop();
+  if (data.uuid.startsWith(`Compendium.${MODULE_ID}.`))
+    return conditionByItemId(id2)?.key ?? null;
+  try {
+    return conditionOf(fromUuidSync(data.uuid));
+  } catch {
+    return null;
+  }
+}
+var SOCKET = `module.${MODULE_ID}`;
+var cardOf = (message) => message?.flags?.[MODULE_ID]?.card ?? null;
+var isActiveGM = () => !!game.user?.isGM && (!game.users?.activeGM || game.users.activeGM.id === game.user.id);
+var cardQueue = Promise.resolve();
+function updateCard(messageId, change) {
+  const run = async () => {
+    const message = game.messages?.get(messageId);
+    const state = cardOf(message);
+    if (!message || !state)
+      return;
+    const next = await change(state);
+    if (!next)
+      return;
+    await message.update({ content: cardHtml(next), [`flags.${MODULE_ID}.card`]: next });
+  };
+  cardQueue = cardQueue.then(run, run);
+  return cardQueue;
+}
+async function createCard(state, { gmOnly = false } = {}) {
+  return ChatMessage.create({
+    speaker: SPEAKER,
+    content: cardHtml(state),
+    flags: { [MODULE_ID]: { card: state } },
+    ...gmOnly ? { whisper: gmWhisper() } : {}
+  });
+}
+async function requestCheck(checkId) {
+  if (!game.user?.isGM || !CHECKS[checkId])
+    return null;
+  return createCard(newCheckCard(checkId));
+}
+function rollingActor() {
+  const token = (canvas?.tokens?.controlled ?? []).find((t) => t.actor?.isOwner);
+  if (token)
+    return { actor: token.actor, token };
+  const actor = game.user?.character;
+  return actor?.isOwner ? { actor, token: null } : null;
+}
+async function rollCheck(messageId, event = null) {
+  const message = game.messages?.get(messageId);
+  const state = cardOf(message);
+  const check = CHECKS[state?.checkId];
+  if (!check)
+    return null;
+  if (!game.user?.isGM && !game.users?.activeGM) {
+    ui.notifications?.warn("Night City Weather: no GM is logged in, so this roll can't be added to the card. Try again when the GM is online.");
+    return null;
+  }
+  const who = rollingActor();
+  if (!who) {
+    ui.notifications?.warn("Night City Weather: select your token (or have an assigned character) to roll.");
+    return null;
+  }
+  const { actor } = who;
+  const item = actorItems(actor).find((i) => String(i.type) === "skill" && String(i.name).toLowerCase() === check.skill.toLowerCase());
+  if (!item?.createRoll) {
+    ui.notifications?.warn(`Night City Weather: ${actor.name} has no ${check.skill} skill.`);
+    return null;
+  }
+  let roll = item.createRoll("skill", actor);
+  roll.rollTitle = `${check.skill} (DV${check.dv})`;
+  if (!await roll.handleRollDialog({ type: "ncw-check", ctrlKey: !!event?.ctrlKey, metaKey: !!event?.metaKey }, actor, item))
+    return null;
+  if (typeof item.confirmRoll === "function")
+    roll = await item.confirmRoll(roll);
+  await roll.roll();
+  const total = Number(roll.resultTotal);
+  const detail = Number.isFinite(Number(roll.initialRoll)) ? `d10 ${roll.initialRoll}` : "";
+  const result = { actorUuid: actor.uuid, name: actor.name, total, detail };
+  if (game.user?.isGM)
+    await updateCard(messageId, (s) => cardWithRoll(s, result));
+  else
+    game.socket?.emit(SOCKET, { type: "ncw-card-roll", messageId, result });
+  return total;
+}
+async function rollTable(key) {
+  const table = await fromUuid(tableUuid(key));
+  if (!table?.draw) {
+    ui.notifications?.warn("Night City Weather: the table compendium isn't ready yet (reload as GM).");
+    return null;
+  }
+  return table.draw();
+}
+async function rollDice(formula) {
+  const roll = await new Roll(formula).evaluate();
+  try {
+    await game.dice3d?.showForRoll?.(roll, game.user, true);
+  } catch {
+  }
+  const dice = (roll.dice ?? []).flatMap((d) => (d.results ?? []).map((r) => r.result));
+  return { total: Number(roll.total), formula, dice };
+}
+async function rollDamage(damageId) {
+  if (!game.user?.isGM || !DAMAGE[damageId])
+    return null;
+  return createCard(newDamageCard(damageId, await rollDice(DAMAGE[damageId].formula)));
+}
+var hpOf = (actor) => Number(foundry.utils.getProperty(actor, "system.derivedStats.hp.value"));
+var bodySP = (actor) => {
+  try {
+    return Number(actor?._getArmorValue?.("sp", "body")) || 0;
+  } catch {
+    return 0;
+  }
+};
+async function applyDamage(actor, damageId, amount) {
+  const damage = DAMAGE[damageId];
+  if (!actor || !damage || !(amount > 0))
+    throw new Error("nothing to apply");
+  if (!actor.isOwner)
+    throw new Error(`you don't own ${actor.name}`);
+  const before = hpOf(actor);
+  let through = amount;
+  let ablated = false;
+  if (damage.mode === "body") {
+    const sp = bodySP(actor);
+    through = Math.max(0, amount - sp);
+    if (through > 0 && sp > 0 && typeof actor._ablateArmor === "function") {
+      await actor._ablateArmor("body", 1);
+      ablated = true;
+    }
+  }
+  const after = before - through;
+  if (through > 0)
+    await actor.update({ "system.derivedStats.hp.value": after });
+  return { before, after, ablated };
+}
+async function undoDamage(actor, application) {
+  if (!actor)
+    throw new Error("character not found");
+  const lost = Number(application.before) - Number(application.after);
+  if (lost > 0)
+    await actor.update({ "system.derivedStats.hp.value": hpOf(actor) + lost });
+  if (application.ablated && typeof actor._ablateArmor === "function")
+    await actor._ablateArmor("body", -1);
+}
+async function applyInjuries(actor, checkId) {
+  const check = CHECKS[checkId];
+  if (!actor || !check?.injuries)
+    return { names: [], itemIds: [] };
+  if (!actor.isOwner)
+    throw new Error(`you don't own ${actor.name}`);
+  const names = [];
+  const itemIds = [];
+  for (const key of check.injuries) {
+    const source = await fromUuid(CPR_UUID[key]);
+    if (!source)
+      throw new Error(`Cyberpunk RED item ${key} not found`);
+    if (actorItems(actor).some((i) => i.name === source.name && String(i.type) === "criticalInjury"))
+      continue;
+    const data = source.toObject();
+    delete data._id;
+    const [created] = await actor.createEmbeddedDocuments("Item", [data]);
+    names.push(source.name);
+    if (created?.id)
+      itemIds.push(created.id);
+  }
+  return { names, itemIds };
+}
+async function cardAction(messageId, button) {
+  const action = button.dataset.ncwCard ?? "";
+  const rowId = button.dataset.row ?? "";
+  const message = game.messages?.get(messageId);
+  const state = cardOf(message);
+  const row = state?.rows?.find((r) => r.id === rowId);
+  if (action === "roll") {
+    await rollCheck(messageId);
+    return;
+  }
+  if (!game.user?.isGM || !state || !row)
+    return;
+  if (action === "damage") {
+    const damage = await rollDice(DAMAGE[state.damageId].formula);
+    await updateCard(messageId, (s) => cardWithDamage(s, rowId, damage));
+  } else if (action === "apply") {
+    const target = button.dataset.target ?? "selected";
+    const actors = target === "selected" ? (canvas?.tokens?.controlled ?? []).map((t) => t.actor).filter(Boolean) : [await fromUuid(target)].filter(Boolean);
+    if (!actors.length) {
+      ui.notifications?.warn("Night City Weather: select the token(s) to apply the damage to.");
+      return;
+    }
+    for (const actor of actors) {
+      const result = await applyDamage(actor, state.damageId, Number(row.damage?.total));
+      await updateCard(messageId, (s) => cardWithApplication(s, rowId, { actorUuid: actor.uuid, name: actor.name, ...result }));
+    }
+  } else if (action === "undo") {
+    const application = row.applied?.find((a) => a.id === button.dataset.app);
+    if (!application || application.undone)
+      return;
+    await undoDamage(await fromUuid(application.actorUuid), application);
+    await updateCard(messageId, (s) => cardWithUndo(s, rowId, application.id));
+  } else if (action === "injuries") {
+    const result = await applyInjuries(await fromUuid(row.actorUuid), state.checkId);
+    await updateCard(messageId, (s) => cardWithInjuries(s, rowId, result));
+  } else if (action === "undo-injuries") {
+    const actor = await fromUuid(row.actorUuid);
+    const ids = (row.injuries?.itemIds ?? []).filter((id2) => actor?.items?.get?.(id2) ?? actorItems(actor).some((i) => i.id === id2));
+    if (ids.length)
+      await actor.deleteEmbeddedDocuments("Item", ids);
+    await updateCard(messageId, (s) => cardWithInjuriesUndone(s, rowId));
+  }
+}
+function bindChatButtons(message, html) {
+  const root = html?.[0] ?? html ?? null;
+  if (!root?.querySelectorAll)
+    return;
+  const on = (selector, gmOnly, handler, what) => {
+    for (const button of Array.from(root.querySelectorAll(selector))) {
+      if (gmOnly && !game.user?.isGM) {
+        button.remove();
+        continue;
+      }
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        void handler(button, event).catch(report(what)).finally(() => {
+          button.disabled = false;
+        });
+      });
+    }
+  };
+  on("[data-ncw-request]", true, (b) => requestCheck(b.dataset.ncwRequest ?? ""), "check request");
+  on("[data-ncw-table]", true, (b) => rollTable(b.dataset.ncwTable ?? ""), "table roll");
+  on("[data-ncw-damage-roll]", true, (b) => rollDamage(b.dataset.ncwDamageRoll ?? ""), "damage roll");
+  on("[data-ncw-card].ncw-gm", true, (b) => cardAction(message?.id, b), "card action");
+  on("[data-ncw-card]:not(.ncw-gm)", false, (b, e) => b.dataset.ncwCard === "roll" ? rollCheck(message?.id, e) : cardAction(message?.id, b), "check roll");
+}
+async function renameLegacyConditions() {
+  if (!isActiveGM())
+    return 0;
+  const actors = [...game.actors ?? []];
+  for (const scene of game.scenes ?? [])
+    for (const token of scene.tokens ?? [])
+      if (!token.actorLink && token.actor)
+        actors.push(token.actor);
+  let renamed = 0;
+  for (const actor of actors) {
+    const updates = actorItems(actor).filter((i) => conditionOf(i) && String(i.name).startsWith(LEGACY_PREFIX)).map((i) => {
+      const condition = conditionByKey(conditionOf(i) ?? "");
+      const name = condition ? itemName(condition) : String(i.name).slice(LEGACY_PREFIX.length);
+      const effects = Array.from(i.effects ?? []).map((e) => ({ _id: e.id ?? e._id, name }));
+      return { _id: i.id, name, ...effects.length ? { effects } : {} };
+    });
+    if (!updates.length)
+      continue;
+    await actor.updateEmbeddedDocuments("Item", updates);
+    renamed += updates.length;
+  }
+  if (renamed)
+    console.log(`${MODULE_ID} | renamed ${renamed} condition item(s) on actors`);
+  return renamed;
+}
+function registerSocket() {
+  game.socket?.on?.(SOCKET, (packet) => {
+    if (packet?.type !== "ncw-card-roll" || !isActiveGM())
+      return;
+    void updateCard(packet.messageId, (s) => cardWithRoll(s, packet.result)).catch(report("card update"));
+  });
+}
+function registerConditions() {
+  if (game.system?.id !== SYSTEM_ID)
+    return;
+  CONFIG.statusEffects = CONFIG.statusEffects.filter((s) => !String(s?.id ?? "").startsWith(STATUS_PREFIX));
+  Hooks.once("ready", () => {
+    registerSocket();
+    void seedPacks().catch(report("compendium setup"));
+  });
+  Hooks.on("preCreateActiveEffect", (effect, _data, _options, userId) => {
+    const condition = conditionByStatus(statusOf(effect) ?? "");
+    const actor = effect.parent;
+    if (!condition || !(actor instanceof Actor))
+      return;
+    if (userId === game.user?.id)
+      void toggleCondition(actor, condition.key).catch(report("toggle"));
+    return false;
+  });
+  Hooks.on("updateActiveEffect", (effect, changes, _options, userId) => {
+    const item = effect.parent;
+    if (changes?.disabled !== true || userId !== game.user?.id || !conditionOf(item) || !(item?.parent instanceof Actor))
+      return;
+    void item.delete().catch(report("remove"));
+  });
+  Hooks.on("preCreateItem", (item) => {
+    const key = conditionOf(item);
+    if (!key || !(item.parent instanceof Actor))
+      return;
+    if (conditionItems(item.parent, key).length) {
+      ui.notifications?.info(`${item.parent.name} already has ${item.name}.`);
+      return false;
+    }
+  });
+  Hooks.on("createItem", async (item, _options, userId) => {
+    const condition = conditionByKey(conditionOf(item) ?? "");
+    if (!condition || userId !== game.user?.id || !(item.parent instanceof Actor))
+      return;
+    await ChatMessage.create({
+      speaker: SPEAKER,
+      whisper: gmWhisper(),
+      content: promptHtml(condition, item.parent.name)
+    });
+  });
+  Hooks.on("dropCanvasData", (_canvas, data) => {
+    const key = droppedCondition(data);
+    if (!key)
+      return;
+    const token = tokenAt(data.x, data.y);
+    if (!token?.actor)
+      return;
+    if (!token.actor.isOwner) {
+      ui.notifications?.warn(`You don't own ${token.name}.`);
+      return false;
+    }
+    void addCondition(token.actor, key).catch(report("add"));
+    return false;
+  });
+  Hooks.on("renderTokenHUD", (hud, html) => {
+    const root = html?.[0] ?? html ?? null;
+    if (root)
+      queueMicrotask(() => decorateTokenHud(hud, root));
+  });
+  Hooks.on("renderChatMessage", (message, html) => bindChatButtons(message, html));
+}
+
 // src/main.ts
 var simpleCalendarInstalled = false;
 var SC_CLASS_FOR_COMPACT_BUTTON_WRAPPER = "fsc-pj";
 var SC_MINIMUM_VERSION = "2.4.0";
 var SC_PREFERRED_VERSION = "2.4.18";
 Hooks.once("devModeReady", async (api) => {
-  if (typeof api?.registerPackageDebugFlag === "function") api.registerPackageDebugFlag(module_default.id, "boolean");
+  if (typeof api?.registerPackageDebugFlag === "function")
+    api.registerPackageDebugFlag(module_default.id, "boolean");
 });
 Hooks.once("init", async () => {
-  if (false) {
-    console.info("Night City Weather: development build");
-  }
   ModuleSettings.registerSettings();
-  game.settings.register(module_default.id, "nightCityRecords", { scope: "world", config: false, type: Object, default: {} });
-  game.settings.register(module_default.id, "records", { scope: "world", config: false, type: Object, default: {} });
-  game.settings.register(module_default.id, "nightCityFreeze", { scope: "world", config: true, type: Boolean, default: false, name: "Freeze displayed Night City weather" });
+  registerConditions();
   updateWeatherEffects(new WeatherEffects());
   updateWeatherApplication(new WeatherApplication());
   KeyBindings.register();
   const module = game.modules.get(module_default.id);
   if (module) {
     module.api = {
-      runWeather: function(climate, humidity, hexFlowerCell) {
-        if (!WeatherData.validateWeatherParameters(climate, humidity, hexFlowerCell))
-          throw new Error("Invalid parameters in runWeather()");
-        weatherApplication.setSpecificWeather(climate, humidity, hexFlowerCell);
+      runWeather: function() {
+        weatherApplication.setSpecificWeather();
+      },
+      regenerate: function() {
+        return weatherApplication.regenerateWeather();
+      },
+      // Night City conditions (macro-friendly; also used by the code-level tests)
+      requestCheck,
+      rollCheck,
+      toggleCondition,
+      hudEntries,
+      rollTable,
+      rollDamage,
+      applyDamage,
+      undoDamage,
+      applyInjuries,
+      soundReport,
+      fxReport: () => weatherEffects.report(),
+      renameLegacyConditions,
+      endStrangeEvent: function(key) {
+        return weatherApplication.endStrangeEvent(key);
       },
       debugOutput: function() {
         weatherApplication.debugOutput();
@@ -4934,23 +3387,31 @@ Hooks.once("init", async () => {
 });
 Hooks.once("ready", async () => {
   checkDependencies();
-  if (isClientGM()) {
-    const old = game.settings.get(module_default.id, "records");
-    const existing = game.settings.get(module_default.id, "nightCityRecords");
-    if (old && Object.keys(old).length) {
-      const merged = { ...old, ...existing };
-      if (Object.keys(merged).length > Object.keys(existing).length)
-        await game.settings.set(module_default.id, "nightCityRecords", merged);
-    }
+  const displayOptions = ModuleSettings.get("displayOptions" /* displayOptions */) ?? {};
+  if (!displayOptions.volumeFixed) {
+    const volume = Number(ModuleSettings.get("soundVolume" /* soundVolume */));
+    if (!(volume > 1))
+      await ModuleSettings.set("soundVolume" /* soundVolume */, DEFAULT_MASTER_VOLUME);
+    await ModuleSettings.set("displayOptions" /* displayOptions */, { ...displayOptions, volumeFixed: true });
   }
-  if (!simpleCalendarInstalled && weatherApplication) {
+  if (isClientGM() && (!game.users?.activeGM || game.users.activeGM.id === game.user?.id)) {
+    if (ModuleSettings.get("previousVersion" /* previousVersion */) !== module_default.version) {
+      const { merged, added } = mergeLegacyRecords(ModuleSettings.get("nightCityRecords" /* nightCityRecords */), ModuleSettings.get("records" /* legacyRecords */));
+      if (added > 0)
+        await ModuleSettings.set("nightCityRecords" /* nightCityRecords */, merged);
+      await renameLegacyConditions().catch((e) => console.error(`${module_default.id} | condition rename failed`, e));
+      await ModuleSettings.set("previousVersion" /* previousVersion */, module_default.version);
+    }
+    if (!simpleCalendarInstalled)
+      ui.notifications?.error("Night City Weather needs Simple Calendar (v2.4.18) for date-based weather.");
+  }
+  if (!simpleCalendarInstalled) {
     await initSounds();
     weatherApplication.ready();
   }
 });
 Hooks.once("i18nInit", async () => {
   initializeLocalizedText();
-  initializeLocalizedText2();
   if (weatherApplication)
     weatherApplication.render();
 });
@@ -4958,12 +3419,14 @@ Hooks.on("updateSetting", async (setting) => {
   if (!isClientGM() && setting.key === module_default.id + "." + "lastWeatherData" /* lastWeatherData */)
     await weatherApplication.setWeather();
 });
-Hooks.on("canvasInit", async (canvas) => {
-  SceneSettings.currentScene = canvas.scene;
-  await weatherApplication.setFXActive(SceneSettings.get("swr-fxActive" /* fxActive */));
+Hooks.on("canvasInit", async (canvas2) => {
+  SceneSettings.currentScene = canvas2.scene;
+});
+Hooks.on("canvasReady", () => {
+  weatherEffects?.sceneChanged();
 });
 Hooks.on("getSceneControlButtons", async (controls) => {
-  if (!weatherApplication || weatherApplication.attachedMode)
+  if (weatherApplication.attachedMode)
     return;
   if (isClientGM() || ModuleSettings.get("dialogDisplay" /* dialogDisplay */)) {
     const noteControls = controls.find((c) => {
@@ -4998,13 +3461,13 @@ Hooks.on("renderSceneConfig", async (app, element) => {
       padding: 0 15px 5px 15px;
   }</style>
   <fieldset class="swr-scene-config">
-    <legend><span>Simple Weather</span></legend>
+    <legend><span>Night City Weather</span></legend>
     <div class="form-group">
       <label>FX on</label>
       <input
         type="checkbox"
         id="swr-scene-fx-active"
-        name="flags.simple-weather.swr-fxActive"
+        name="flags.simple-weather-night-city.swr-fxActive"
         ${currentSceneFX ? "checked" : ""}>
       <p class="notes">Should FX be used on this scene?</p>
     </div>
@@ -5017,12 +3480,53 @@ Hooks.on("renderSceneConfig", async (app, element) => {
   const checkbox = html.querySelector("#swr-scene-fx-active");
   if (checkbox) {
     checkbox.addEventListener("change", async (event) => {
-      await weatherEffects.setFxActive(checkbox.checked);
+      if (app.object && app.object !== canvas?.scene) {
+        await SceneSettings.set("swr-fxActive" /* fxActive */, checkbox.checked, app.object);
+      } else {
+        await weatherEffects.setFxActive(checkbox.checked);
+      }
       weatherApplication.render();
     });
   }
   app.setPosition({ height: "auto" });
 });
+var compactPlaced = false;
+function placeCompactCalendarOnce(application, html) {
+  if (compactPlaced || html.find(`.${SC_CLASS_FOR_COMPACT_BUTTON_WRAPPER}`).length === 0)
+    return;
+  compactPlaced = true;
+  let remember = false;
+  try {
+    remember = !!game.settings.get("foundryvtt-simple-calendar", "remember-compact-position");
+  } catch {
+    remember = false;
+  }
+  const displayOptions = ModuleSettings.get("displayOptions" /* displayOptions */) ?? {};
+  if (remember && displayOptions.compactPlaced)
+    return;
+  setTimeout(() => {
+    const el = application?.element?.[0] ?? html[0];
+    if (!el)
+      return;
+    const box = el.getBoundingClientRect();
+    const sidebar = document.getElementById("sidebar")?.getBoundingClientRect();
+    const weather = document.getElementById("swr-container");
+    const weatherHeight = weatherApplication.attachedMode && weather ? weather.getBoundingClientRect().height : 0;
+    const margin = 10;
+    const right = (sidebar && sidebar.width > 0 ? sidebar.left : window.innerWidth) - margin;
+    const left = Math.max(margin, Math.round(right - box.width));
+    const top = Math.max(margin, Math.round(window.innerHeight - margin - weatherHeight - box.height));
+    if (typeof application?.setPosition === "function")
+      application.setPosition({ left, top });
+    else {
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+    }
+    weatherApplication.calendarMoved();
+    if (!displayOptions.compactPlaced)
+      void ModuleSettings.set("displayOptions" /* displayOptions */, { ...weatherApplication.displayOptions, compactPlaced: true });
+  }, 100);
+}
 function checkDependencies() {
   const module = game.modules.get("foundryvtt-simple-calendar");
   const scVersion = module?.version;
@@ -5030,9 +3534,6 @@ function checkDependencies() {
     if (isClientGM()) {
       if (ModuleSettings.get("attachToCalendar" /* attachToCalendar */)) {
         ui.notifications?.warn(`Simple Weather is set to "Attached Mode" in settings but Simple Calendar is not installed.  This will keep it from displaying at all.  You should turn off that setting if this isn't intended.`);
-      }
-      if (ModuleSettings.get("useForecasts" /* useForecasts */)) {
-        ui.notifications?.error("Simple Weather requires Simple Calendar to generate forecasts. Please install and enable Simple Calendar or disable forecasts in the settings.");
       }
       if (ModuleSettings.get("outputDateToChat" /* outputDateToChat */)) {
         ui.notifications?.error('Simple Weather cannot output dates to chat without Simple Calendar. Please install and enable Simple Calendar or disable "output date to chat" in the settings.');
@@ -5063,23 +3564,24 @@ Hooks.once(SimpleCalendar.Hooks.Init, async () => {
     weatherApplication.simpleCalendarInstalled();
     if (ModuleSettings.get("dialogDisplay" /* dialogDisplay */) || isClientGM()) {
       weatherApplication.activateCalendar();
-      weatherApplication.updateDateTime(SimpleCalendar.api.currentDateTime());
+      const timestamp = SimpleCalendar.api.timestamp();
+      weatherApplication.updateDateTime(SimpleCalendar.api.timestampToDate(timestamp), timestamp);
     }
     allowSeasonSync();
     await initSounds();
     weatherApplication.ready();
-    Hooks.on("updateWorldTime", () => {
-      weatherApplication.updateDateTime(SimpleCalendar.api.currentDateTime());
-    });
-    Hooks.on(SimpleCalendar.Hooks.DateTimeChange, () => {
-      weatherApplication.updateDateTime(SimpleCalendar.api.currentDateTime());
+    Hooks.on("updateWorldTime", (timestamp) => {
+      weatherApplication.updateDateTime(SimpleCalendar.api.timestampToDate(timestamp), timestamp);
     });
   }
-  if (!weatherApplication || weatherApplication.attachedMode) {
+  if (weatherApplication.attachedMode) {
     if (isClientGM() || ModuleSettings.get("dialogDisplay" /* dialogDisplay */)) {
       SimpleCalendar.api.addSidebarButton("Simple Weather", "fa-cloud-sun", "", false, () => weatherApplication.toggleAttachModeHidden());
     }
+    Hooks.on("closeMainApp", () => setTimeout(() => weatherApplication.calendarMoved(), 50));
     Hooks.on("renderMainApp", (_application, html) => {
+      setTimeout(() => weatherApplication.calendarMoved(), 0);
+      placeCompactCalendarOnce(_application, html);
       const compactMode = html.find(`.${SC_CLASS_FOR_COMPACT_BUTTON_WRAPPER}`).length > 0;
       if (compactMode) {
         weatherApplication.render();
@@ -5103,5 +3605,8 @@ Hooks.once(SimpleCalendar.Hooks.Init, async () => {
   }
 });
 export {
-  simpleCalendarInstalled
+  cardAction as _cardAction,
+  simpleCalendarInstalled,
+  weatherApplication,
+  weatherEffects
 };

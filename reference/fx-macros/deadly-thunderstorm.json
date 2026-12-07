@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Deadly Thunderstorm",
+  "command": "Hooks.call('fxmaster.updateParticleEffects', [{\"type\":\"rain\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#8A0303\"},\"topDown\":true,\"splash\":true,\"scale\":2.6,\"direction\":85,\"speed\":3.8,\"lifetime\":4,\"density\":2.8,\"alpha\":1}},{\"type\":\"clouds\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":true,\"value\":\"#212121\"},\"scale\":2.4,\"direction\":25,\"speed\":1,\"lifetime\":3.6,\"density\":0.093,\"alpha\":1,\"dropShadow\":false,\"shadowOnly\":false,\"shadowRotation\":315,\"shadowDistance\":70,\"shadowBlur\":2,\"shadowOpacity\":1}}]);\nFXMASTER.filters.setFilters([{\"type\":\"lightning\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"frequency\":3400,\"spark_duration\":375,\"brightness\":0.6}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796418244074,
+    "modifiedTime": 1796418258438,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

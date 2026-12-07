@@ -5,18 +5,16 @@ import { log } from '@/utils/log';
 import { WindowPosition } from '@/window/WindowPosition';
 import { WindowDrag } from '@/window/windowDrag';
 import { WeatherData } from '@/weather/WeatherData';
-import { SelectOption, seasonSelections, biomeSelections, Climate, climateSelections, Humidity, humiditySelections, Season, biomeMappings, HexFlowerCell } from '@/weather/climateData';
-import { weatherDescriptions } from '@/weather/weatherMap';
-import { getManualOptionsBySeason, ManualOption, } from '@/weather/manualWeather';
+import { SelectOption, seasonSelections, Season } from '@/weather/climateData';
 import { ModuleSettingKeys } from '@/settings/ModuleSettings';
 import { isClientGM } from '@/utils/game';
 import { GenerateWeather } from '@/weather/weatherGeneration';
 import { ModuleSettings } from '@/settings/ModuleSettings';
 import { weatherEffects } from '@/weather/WeatherEffects';
 import { DisplayOptions } from '@/types/DisplayOptions';
-import { Forecast } from '@/weather/Forecast';
-import { SEASONS, STRANGE, seasonForMonth } from '@/weather/nightCityRules.mjs';
-import { cleanDate } from '@/utils/calendar';
+import { SEASONS, STRANGE, DURATION_LABELS, SEASON_BY_SW_INDEX, seasonForMonth, dateKey, die } from '@/weather/nightCityRules.mjs';
+import { activeEvents, eventSignature, stampEvent, eventWindow, scheduleStrange, dueAnnouncements } from '@/weather/nightCityEvents.mjs';
+import { NightCityResult } from '@/weather/WeatherData';
 
 // the solo instance
 let weatherApplication: WeatherApplication;
@@ -34,17 +32,10 @@ type WeatherApplicationData = {
   weekday: string,
   currentTemperature: string,
   currentDescription: string,
-  activeNightCityEvents: string[],
   currentSeasonClass: string,
-  biomeSelections: SelectOption[],
   seasonSelections: SelectOption[],
-  humiditySelections: SelectOption[],
-  climateSelections: SelectOption[],
-  manualSelections: {
-    value: string;
-    text: string;
-    valid: boolean;
-  }[],
+  activeNightCityEvents: { key: string, condition: string, title: string, meta: string }[],
+  upcomingNote: string,
   displayOptions: DisplayOptions,
   hideCalendar: boolean,
   hideCalendarToggle: boolean,
@@ -56,19 +47,23 @@ type WeatherApplicationData = {
   attachedMode: boolean,
   showAttached: boolean,
   SCContainerClasses: string,
+  compact: boolean,
+  compactIcon: string,
   windowPosition: WindowPosition,
   containerPosition: string,
   hideDialog: boolean,
-  showForecast: boolean,
-  forecasts: Forecast[],
 }
 
+/** Simple Calendar access for event timing (injected into the pure helpers in nightCityEvents.mjs). */
+const calendarFns = {
+  toTimestamp: (d: { year: number, month: number, day: number, hour: number, minute: number, seconds: number }): number => SimpleCalendar.api.dateToTimestamp(d),
+  plusInterval: (ts: number, interval: object): number => SimpleCalendar.api.timestampPlusInterval(ts, interval),
+};
 
-// classes for Simple Calendar injection
-// no  dot or # in front
-const SC_CLASS_FOR_TAB_EXTENDED = 'fsc-c';    // open the search panel and find the siblings that are the panels and see what the different code is on search
-const SC_CLASS_FOR_TAB_CLOSED = 'fsc-d';    // look at the other siblings or close search and see what changes
-const SC_CLASS_FOR_TAB_WRAPPER = 'fsc-of';   // the siblings that are tabs all have it - also needs to go in .scss
+type ActiveEvent = ReturnType<typeof activeEvents>[number];
+
+
+// Simple Calendar's window element (attached mode positions the weather below it)
 const SC_ID_FOR_WINDOW_WRAPPER = 'fsc-if';  // it's the top-level one with classes app, window-app, simple-calendar
 
 // flag name for storing daily weather on SC notes
@@ -80,12 +75,9 @@ class WeatherApplication extends Application {
   private _calendarPresent = false;   // is simple calendar present?
   private _manualPause = false;
   private _attachedMode = false;
-  private _attachModeHidden = true;   // like _currentlyHidden but have to track separately because that's for managing ready state not popup state
+  private _attachModeHidden = false;   // v0.3.7 default shown; like _currentlyHidden but have to track separately because that's for managing ready state not popup state
   private _simpleCalendarInstalled = false;
 
-  private _currentClimate: Climate;
-  private _currentHumidity: Humidity;
-  private _currentBiome: string;
   private _currentSeason: Season; 
   private _currentSeasonSync: boolean;
   private _windowID = 'swr-container';
@@ -93,23 +85,31 @@ class WeatherApplication extends Application {
   private _windowPosition: WindowPosition;
   private _currentlyHidden = false;  // for toggling... we DO NOT save this state
 
+  // Night City Edition state
+  private _activeEvents: ActiveEvent[] = [];   // strange events active at the current in-game time
+  private _eventSignature = '';
+  private _syncBusy = false;   // serializes calendar-driven updates
+  private _pendingSync: { date: SimpleCalendar.DateData, timestamp: number | null } | null = null;
+  private _ncwSelection = { temperature: 0, condition: 0, strange: 0, durationTable: 0 };   // manual selectors (0-based faces), kept across re-renders
+
   constructor() {
     super();
 
     log(false, 'WeatherApplication construction');
 
     // set the initial display
-    this._displayOptions = ModuleSettings.get(ModuleSettingKeys.displayOptions) || { dateBox: false, weatherBox: true, biomeBar: true, seasonBar: true }    
+    this._displayOptions = ModuleSettings.get(ModuleSettingKeys.displayOptions) || { dateBox: true, weatherBox: true, biomeBar: false, seasonBar: true }    
+    this._displayOptions = { ...this._displayOptions, dateBox: true, biomeBar: false };   // v0.2.4: restore the compact date/time area for clients with legacy settings
 
     // get attached mode
     this._attachedMode = ModuleSettings.get(ModuleSettingKeys.attachToCalendar) || false;
-    this._attachModeHidden = true;
+    this._attachModeHidden = false;   // v0.3.7: shown below Simple Calendar by default
 
     // assume no SC unless told otherwise
     this._simpleCalendarInstalled = false;
 
     // get whether the manual pause is on
-    this._manualPause = ModuleSettings.get(ModuleSettingKeys.manualPause || false);
+    this._manualPause = ModuleSettings.get(ModuleSettingKeys.manualPause) || false;
 
     // don't show it until ready() has been called
     this._currentlyHidden = true;
@@ -132,6 +132,7 @@ class WeatherApplication extends Application {
   }
 
   public get attachedMode() { return this._attachedMode; }
+  public get displayOptions(): DisplayOptions { return this._displayOptions; }
 
   // tell application that SC is present (used for notes)
   public simpleCalendarInstalled() { this._simpleCalendarInstalled = true; }
@@ -159,17 +160,13 @@ class WeatherApplication extends Application {
       displayDate: this._currentWeather?.date?.display ? this._currentWeather.date.display.date : '',
       formattedDate: this._currentWeather?.date ? this._currentWeather.date.day + '/' + this._currentWeather.date.month + '/' + this._currentWeather.date.year : '',
       formattedTime: this._currentWeather?.date?.display ? this._currentWeather.date.display.time : '',
-      weekday: this._currentWeather?.date ? this._currentWeather.date.weekdays[this._currentWeather.date.dayOfTheWeek] : '',
-      currentTemperature: this._currentWeather?.nightCity ? `${this._currentWeather.nightCity.celsius}°C` : (this._currentWeather ? this._currentWeather.getTemperature(ModuleSettings.get(ModuleSettingKeys.useCelsius)) : ''),
-      currentDescription: this._currentWeather ? this._currentWeather.getDescription() : '',
-      activeNightCityEvents: this.getActiveNightCityEvents(),
+      weekday: this._currentWeather?.date ? (this._currentWeather.date.display?.weekday ?? '') : '',
+      currentTemperature: this._currentWeather ? this._currentWeather.getTemperature(ModuleSettings.get(ModuleSettingKeys.useCelsius) !== false) : '',
+      currentDescription: this.currentDescription(),
+      upcomingNote: this.upcomingNote(),
+      activeNightCityEvents: this._activeEvents.map((e) => this.describeEvent(e)),
       currentSeasonClass: this.currentSeasonClass(),
-      biomeSelections: biomeSelections,
       seasonSelections: seasonSelections,
-      humiditySelections: humiditySelections,
-      climateSelections: climateSelections,
-      manualSelections: getManualOptionsBySeason(this._currentSeason, this._currentClimate, this._currentHumidity),
-      selectedManualOption: this.getSelectedManualOption() || getManualOptionsBySeason(this._currentSeason, this._currentClimate, this._currentHumidity)[0],
       displayOptions: this._displayOptions,
       hideCalendar: this._attachedMode || !this._calendarPresent || !this._displayOptions.dateBox,
       hideCalendarToggle: this._attachedMode || !this._calendarPresent,
@@ -177,19 +174,18 @@ class WeatherApplication extends Application {
       hideFXToggle: !weatherEffects.useFX,
       manualPause: this._manualPause,
       fxActive: weatherEffects.fxActive,
-      useCelsius: ModuleSettings.get(ModuleSettingKeys.useCelsius),
+      useCelsius: ModuleSettings.get(ModuleSettingKeys.useCelsius) !== false,
       attachedMode: this._attachedMode,
       showAttached: this._attachedMode && !this._attachModeHidden,
-      SCContainerClasses: !this._attachedMode ? '' : `${SC_CLASS_FOR_TAB_WRAPPER} sc-right ${SC_CLASS_FOR_TAB_EXTENDED}`,
+      SCContainerClasses: this._attachedMode ? 'ncw-attached-wrapper' : '',   // v0.3.7: no longer a Simple Calendar side panel
+      compact: !!this._displayOptions.compact,
+      compactIcon: this.compactIcon(),
       windowPosition: this._attachedMode ? { bottom: 0, left: 0 } : this._windowPosition,
-      containerPosition: this._attachedMode ? 'relative' : 'fixed',
+      containerPosition: 'fixed',
       // For attached mode, we only hide if _attachModeHidden is true
       // For non-attached mode, we hide if _currentlyHidden is true or if the user is not a GM and dialogDisplay is false
       hideDialog: (this._attachedMode && this._attachModeHidden) || 
                  (!this._attachedMode && (this._currentlyHidden || !(isClientGM() || ModuleSettings.get(ModuleSettingKeys.dialogDisplay)))),
-
-      showForecast: false,
-      forecasts: [],
     };
     // log(false, data);
 
@@ -254,71 +250,53 @@ class WeatherApplication extends Application {
     // GM-only
     if (isClientGM()) {
       // set the drop-down values
-      html.find('#swr-climate-selection').val(this._currentClimate);
-      html.find('#swr-humidity-selection').val(this._currentHumidity);
-      
       if (this._currentSeasonSync) {
         html.find('#swr-season-selection').val('sync');
       } else {
         html.find('#swr-season-selection').val(this._currentSeason);
       }
 
-      html.find('#swr-biome-selection').val(this._currentBiome);  // do this last, because setting climate/humidity clears it
-
       html.find('#swr-weather-refresh').on('click', this.onWeatherRegenerateClick);
       html.find('#swr-chat-repost').on('click', this.onChatRepost);
-      html.find('#swr-biome-selection').on('change', this.onBiomeSelectChange);
-      html.find('#swr-climate-selection').on('change', this.onClimateSelectChange);
-      html.find('#swr-humidity-selection').on('change', this.onHumiditySelectChange);
       html.find('#swr-season-selection').on('change', this.onSeasonSelectChange);
 
       html.find('#swr-manual-pause').on('change', this.onManualPauseChange);
 
       // toggle buttons
       html.find('#swr-season-bar-toggle').on('mousedown', this.onToggleSeasonBar);
-      html.find('#swr-biome-bar-toggle').on('mousedown', this.onToggleBiomeBar);
       html.find('#swr-manual-bar-toggle').on('mousedown', this.onToggleManualBar);
       html.find('#swr-fx-toggle').on('mousedown', this.onToggleFX);
 
-      // validation
-      // we need to abort keyup/keydown  because simple calendar in compact mode re-renders on every keydown, which then loses our input and eventhandler
-      html.find('#swr-manual-temperature').on('keydown', (e: JQuery.KeyDownEvent) => { e.stopPropagation(); });
-      html.find('#swr-manual-temperature').on('keyup', (e: JQuery.KeyUpEvent) => { e.stopPropagation(); });
-
+      // Night City manual selectors (season-dependent RAW die faces)
+      this.ncwPopulateSelectors(html);
 
       // buttons
       html.find('#swr-manual-submit').on('click', this.onSubmitWeatherClick);
 
-      // select
+      // end an active strange event early (the X on its "Active:" line)
+      html.find('.ncw-end-event').on('click', (event: JQuery.ClickEvent) => {
+        event.preventDefault();
+        const key = (event.currentTarget as HTMLElement)?.dataset?.key ?? '';
+        void this.endStrangeEvent(key);
+      });
 
-
-      // if we're in manual mode and there's no temp, set it
-      const tempElement = html.find('#swr-manual-temperature');
-      if (tempElement && !tempElement.val()) {
-
-      }
-
-      // watch for sc calendar to open a different panel
-      if (this._attachedMode) {
-        const observer = new MutationObserver((mutations) => {
-          mutations.forEach((mutation) => {
-            if (mutation.attributeName === 'class' && $(mutation.target).hasClass(SC_CLASS_FOR_TAB_EXTENDED) && 
-                $(mutation.target).hasClass(SC_CLASS_FOR_TAB_WRAPPER) && ((mutation.target as HTMLElement).id!='swr-fsc-container')) {
-                // Class SC_CLASS_FOR_TAB_EXTENDED has been added to another panel (opening it), so turn off ours
-                this._attachModeHidden = true;
-                $('#swr-fsc-container').remove();
-            }
-          });
-        });
-
-        // attach the observer to the right element
-        const element: JQuery<HTMLElement> | HTMLElement = $(`#${SC_ID_FOR_WINDOW_WRAPPER} .window-content`).find(`.${SC_CLASS_FOR_TAB_WRAPPER}`).last().parent();
-        if (element && element.length>0) {
-          const target = element.get(0);
-          observer.observe(target as Node, { attributes: true, childList: true, subtree: true });
-        }
-      }
+      // v0.3.7: the attached window sits below Simple Calendar (not in its side panels), so no panel observer
     }
+
+    // v0.3.7: compact strip - toolbar button collapses, double-click expands; the grip drags it (unattached only)
+    html.find('#ncw-compact-toggle').on('click', (event: JQuery.ClickEvent) => {
+      event.preventDefault();
+      this.setCompact(true);
+    });
+    html.find('#ncw-compact').on('dblclick', (event: JQuery.Event) => {
+      event.preventDefault();
+      this.setCompact(false);
+    });
+    html.find('#ncw-compact-grip').on('mousedown', this.onMoveHandleMouseDown);
+
+    // v0.3.7: attached mode follows the Simple Calendar window (below it)
+    if (this._attachedMode)
+      queueMicrotask(() => this.calendarMoved());
 
     // handle window drag
     html.find('#swr-calendar-move-handle').on('mousedown', this.onMoveHandleMouseDown);
@@ -423,14 +401,15 @@ class WeatherApplication extends Application {
    * needed so that we can properly handle calendar box and sync.
    */
   public ready(): void {
+    // v0.3.8: players start in the compact strip until they choose otherwise; the GM starts expanded
+    //    (decided here, not in the constructor: game.user doesn't exist yet during 'init')
+    if (this._displayOptions.compact === undefined)
+      this._displayOptions.compact = !isClientGM();
+
     // GM-only
     if (isClientGM()) {
       // load the values from settings if missing
-      if (this._currentClimate == undefined)
-        this._currentClimate = ModuleSettings.get(ModuleSettingKeys.climate);
 
-      if (this._currentHumidity == undefined)
-        this._currentHumidity = ModuleSettings.get(ModuleSettingKeys.humidity);
 
       if (this._currentSeason == undefined)
         this._currentSeason = ModuleSettings.get(ModuleSettingKeys.season);
@@ -438,8 +417,6 @@ class WeatherApplication extends Application {
       if (this._currentSeasonSync == undefined)
         this._currentSeasonSync = ModuleSettings.get(ModuleSettingKeys.seasonSync);
 
-      if (this._currentBiome == undefined)
-        this._currentBiome = ModuleSettings.get(ModuleSettingKeys.biome);
     }
 
     weatherEffects.ready(this._currentWeather);
@@ -454,19 +431,18 @@ class WeatherApplication extends Application {
    */
   public async debugOutput(): Promise<void> {
     let output = `
-simple-weather DEBUG OUTPUT
+simple-weather-night-city DEBUG OUTPUT
 _______________________________________
 isGM: ${isClientGM()}
 // displayOptions: ${JSON.stringify(this._displayOptions, null, 2)}
 dialogDisplay: ${ModuleSettings.get(ModuleSettingKeys.dialogDisplay)}
 calendarPresent: ${this._calendarPresent}
 manualPause: ${this._manualPause}
-currentClimate: ${this._currentClimate}
-currentHumidity: ${this._currentHumidity}
-currentBiome: ${this._currentBiome}
 currentSeason: ${this._currentSeason}
 currentSeasonSync: ${this._currentSeasonSync}
-SW version: ${game.modules.get('simple-weather')?.version},
+Night City Weather version: ${game.modules.get(moduleJson.id)?.version},
+nightCity: ${JSON.stringify(this._currentWeather?.nightCity ?? null)}
+activeEvents: ${JSON.stringify(this._activeEvents)}
 SC version: ${game.modules.get('foundryvtt-simple-calendar')?.version},
 FXMaster version: ${game.modules.get('fxmaster')?.version},
 ModuleSettings.dialogDisplay: ${ModuleSettings.get(ModuleSettingKeys.dialogDisplay)}
@@ -507,193 +483,383 @@ _______________________________________
   }
 
   /**
-   * Updates the current date/time showing in the weather dialog.  Generates new weather if the date has changed.
+   * Updates the current date/time showing in the weather dialog. Called for every world-time change.
+   * Night City: restores the saved record for a previously visited date (never rerolls), rolls once for a
+   * new date (unless paused), and refreshes the active strange events. Calls are serialized: if a call arrives
+   * while one is running, only the latest pending date is processed afterwards.
    * 
    * @param currentDate the SimpleCalendar.DateData object that contains the current date
+   * @param timestamp the world timestamp for currentDate (looked up if omitted)
    */
-  /** The DLC allows ongoing strange events alongside independently rolled daily conditions. */
-  private getActiveNightCityEvents(): string[] {
-    const date = this._currentWeather?.date;
-    if (!date) return [];
-    const api = (globalThis as any).SimpleCalendar?.api;
-    if (!api?.dateToTimestamp) return [];
-    const startOfDay = (d:any) => api.dateToTimestamp({year:d.year,month:d.month,day:d.day,hour:0,minute:0,seconds:0});
-    const now = startOfDay(date);
-    const records = game.settings.get(moduleJson.id,'nightCityRecords') as Record<string,any>;
-    return Object.values(records).flatMap(record => {
-      if (!record?.strange) return [];
-      const d = record.date || (() => {const [year,month,day]=record.key.split(':').map(Number);return {year,month,day};})();
-      const begin = startOfDay(d);
-      const duration = record.strange.amount * (record.strange.unit==='days'?86400:record.strange.unit==='hours'?3600:60);
-      if (now < begin || now >= begin+duration) return [];
-      return [`${record.condition} (started ${d.year}/${d.month+1}/${d.day+1}; ${record.strange.amount} ${record.strange.unit})`];
-    });
-  }
+  public async updateDateTime(currentDate: SimpleCalendar.DateData | null, timestamp: number | null = null): Promise<void> {
+    if (!currentDate)
+      return;
 
-  private _syncBusy = false;
-  private _pendingDate: SimpleCalendar.DateData | null = null;
-  public async updateDateTime(currentDate: SimpleCalendar.DateData | null): Promise<void> {
-    if (!currentDate) return;
-    if (this._syncBusy) { this._pendingDate = currentDate; return; }
+    if (this._syncBusy) {
+      this._pendingSync = { date: currentDate, timestamp };
+      return;
+    }
+
     this._syncBusy = true;
     try {
-      const key = `${currentDate.year}:${currentDate.month}:${currentDate.day}`;
-      const records = (game.settings.get(moduleJson.id, 'nightCityRecords') || {}) as Record<string, any>;
-      const saved = records[key];
-      if (game.settings.get(moduleJson.id,'nightCityFreeze')) { await this.render(); return; }
-      if (saved) {
-        const restored = new WeatherData(currentDate, this.getSeason(), null, null, null, saved.fahrenheit);
-        restored.nightCity = saved;
-        if (this._currentWeather?.nightCity?.key !== key || this._currentWeather.nightCity.condition !== saved.condition) {
-          this._currentWeather = restored;
-          await this.activateWeather(restored);
-        }
-      } else if (isClientGM() && !this._manualPause && !game.settings.get(moduleJson.id,'nightCityFreeze')) {
-        await this.generateWeather(currentDate);
-      } // Paused days without saved records retain the displayed weather and date.
-      await this.render();
+      await this.syncToDate(currentDate, timestamp ?? this.currentTimestamp());
+    } catch (e) {
+      console.error('simple-weather-night-city | date update failed', e);
     } finally {
       this._syncBusy = false;
-      const pending = this._pendingDate;
-      this._pendingDate = null;
-      if (pending) await this.updateDateTime(pending);
+      const pending = this._pendingSync;
+      this._pendingSync = null;
+      if (pending)
+        await this.updateDateTime(pending.date, pending.timestamp);
     }
   }
 
+  private async syncToDate(currentDate: SimpleCalendar.DateData, now: number | null): Promise<void> {
+    // Freeze Display: nothing changes (weather, events, FX) while the date moves
+    if (ModuleSettings.get(ModuleSettingKeys.nightCityFreeze)) {
+      this.render();
+      return;
+    }
+
+    const eventsChanged = this.refreshActiveEvents(now);
+    const key = dateKey(currentDate);
+
+    if (this._currentWeather?.nightCity?.key === key) {
+      // same date - just the time changed
+      this._currentWeather.date = currentDate;
+      if (eventsChanged)
+        await weatherEffects.activateFX(null, this.activeEventConditions());
+    } else {
+      const saved = this.records()[key];
+
+      if (saved) {
+        // revisit: restore exactly, never reroll or repost
+        this._currentWeather = GenerateWeather.fromResult(currentDate, this.getSeason(), foundry.utils.deepClone(saved));
+        await this.activateWeather(this._currentWeather, false);
+      } else if (isClientGM() && !this._manualPause) {
+        await this.rollForDate(currentDate, now, false);
+      } else {
+        // Pause Generation (or a player waiting for the GM): keep the displayed weather, update the date
+        if (this._currentWeather)
+          this._currentWeather.date = currentDate;
+        if (eventsChanged)
+          await weatherEffects.activateFX(null, this.activeEventConditions());
+      }
+    }
+
+    // v0.3.4: strange events that start later in their day are announced when the in-game time reaches them
+    await this.announceDueEvents(now);
+
+    this.render();
+  }
+
   /**
-   * Sets the current weather. If the GM has saved weather data, this will load it.
-   * If not, and the client is a GM, it will generate new weather. If not a GM, it
-   * will not generate new weather.
-   * 
-   * Called from outside, to load the last weather from the settings.  Also called by player 
-   * clients when GM updates the settings.
+   * Sets the current weather from the last saved weather. Called at startup, and by player clients when the
+   * GM updates the settings. Never generates: Night City weather is keyed by calendar date, so generation
+   * happens when Simple Calendar reports the date (this is what keeps a reload from rerolling today).
   */
   public async setWeather(): Promise<void> {
     const weatherData = ModuleSettings.get(ModuleSettingKeys.lastWeatherData);
 
-    if (weatherData) {
+    if (weatherData?.nightCity) {
       log(false, 'Using saved weather data');
-      log(false, JSON.stringify(weatherData));
-
       this._currentWeather = weatherData;
-      weatherEffects.activateFX(weatherData);
-    } else if (isClientGM()) {
-      log(false, 'No saved weather data - Generating weather');
-
-      await this.generateWeather(null);
+      this.refreshActiveEvents(this.currentTimestamp());
+      void weatherEffects?.activateFX(weatherData, this.activeEventConditions());
     } else {
-      log(false, 'Non-GM loaded blank weather');
-      log(false, JSON.stringify(game.user));
+      log(false, 'No saved Night City weather yet');
     }
 
-    await this.render();
+    this.render();
   }
 
   /**
-   * Generates new weather based on the current settings and either the given date or today's date.
-   * If the module is paused, it does nothing except update the date.  Otherwise, it generates
-   * new weather based on the current settings and then activates that weather.
-   * @param currentDate the date for which to generate weather, or null to use today's date
+   * Rolls new weather for a date, saves it as that date's record and activates it.
+   * @param overwrite true for an explicit regenerate; false only fills a date with no record
    */
-  private async generateWeather(currentDate: SimpleCalendar.DateData | null): Promise<void> {
-    // if we're paused, do nothing (except update the date)
-    if (this._manualPause) {
-      this._currentWeather.date = currentDate;
-    } else {
-      const season = this.getSeason();
+  private async rollForDate(currentDate: SimpleCalendar.DateData, now: number | null, overwrite: boolean): Promise<void> {
+    if (!isClientGM())
+      return;
 
-      this._currentWeather = await GenerateWeather.generateWeather(
-        this._currentClimate ?? Climate.Temperate, 
-        this._currentHumidity ?? Humidity.Modest, 
-        season ?? Season.Spring, 
-        currentDate || (globalThis as any).SimpleCalendar?.api?.currentDateTime?.() || null,
-        this._currentWeather || null
-      );
+    const key = dateKey(currentDate);
+    const records = this.records();
 
-      const generated = this._currentWeather.nightCity;
-      if (generated) {
-        const records = foundry.utils.deepClone(game.settings.get(moduleJson.id,'nightCityRecords')) as Record<string, any>;
-        const first = !records[generated.key];
-        records[generated.key] = generated;
-        await game.settings.set(moduleJson.id,'nightCityRecords',records);
-        if (first) await ChatMessage.create({content:`<b>Night City Weather</b><br>${generated.condition} · ${generated.celsius}°C`});
-      }
-      await this.activateWeather(this._currentWeather);
+    if (!overwrite && records[key]) {
+      // another code path saved this date first - use it
+      this._currentWeather = GenerateWeather.fromResult(currentDate, this.getSeason(), foundry.utils.deepClone(records[key]));
+      await this.activateWeather(this._currentWeather, false);
+      return;
+    }
+
+    const weather = GenerateWeather.generateWeather(this.generationSeason(), currentDate);
+    const result = weather.nightCity as NightCityResult;
+
+    // v0.3.4: the day's weather is pre-rolled for the whole day. Strange Weather lasting minutes or hours starts at
+    //    a rolled hour (1d24-1); day-long events start at midnight. Until it starts, chat and the window only say
+    //    "Strange Weather"; the details are announced when the in-game time reaches the start.
+    let pendingNote = '';
+    if (result.strange) {
+      scheduleStrange(result, calendarFns, () => die(24));
+      const started = Number.isFinite(now) && (now as number) >= (result.strange.startTimestamp as number);
+      result.strange.announced = started;
+      if (!started)
+        pendingNote = `Hidden from players until it starts: <b>${result.condition}</b> at ${this.formatTimestamp(result.strange.startTimestamp)}, lasting ${result.strange.amount} ${result.strange.unit}.`;
+    }
+    await this.saveRecord(result, now);
+
+    this._currentWeather = weather;
+    this.refreshActiveEvents(now);
+
+    // chat: automatically only for a newly generated date, or an explicit regenerate
+    await this.activateWeather(weather, true, { pendingNote });
+  }
+
+  /** "June 25, 2046 09:00" for a timestamp (empty if Simple Calendar can't format it). */
+  private formatTimestamp(ts: number | undefined): string {
+    try {
+      const d = SimpleCalendar.api.timestampToDate(ts as number);
+      return d?.display ? `${d.display.date} ${d.display.time}` : '';
+    } catch {
+      return '';
     }
   }
 
   /**
-   * Generates weather for a specific manual weather option, temperature, and date.  Will prompt 
-   * to overwrite forecasts but only if it's a "natural" "weather
-   * 
-   * @param currentDate The current date to use, or null if none.
-   * @param temperature The temperature to use.
-   * @param weatherIndex The index into the set of manual options.
+   * Announce strange events whose start time has been reached: public weather post naming the event, GM reminder,
+   * and (through the active-event refresh) FX and sound. Each record is announced once; an event that was skipped
+   * entirely (time jumped past its end) is marked without a post.
    */
-  /** Seasonal RAW manual selection; preserves the original application's rendering and FX path. */
+  private async announceDueEvents(now: number | null): Promise<void> {
+    if (!isClientGM() || !Number.isFinite(now))
+      return;
+    const due = dueAnnouncements(this.records(), now as number, calendarFns);
+    if (!due.length)
+      return;
+    const records = foundry.utils.deepClone(this.records());
+    for (const { record } of due)
+      records[record.key].strange.announced = true;
+    await ModuleSettings.set(ModuleSettingKeys.nightCityRecords, records);
+
+    for (const { record, ended } of due) {
+      if (this._currentWeather?.nightCity?.key === record.key)
+        this._currentWeather.nightCity = foundry.utils.deepClone(records[record.key]);
+      if (ended || !ModuleSettings.get(ModuleSettingKeys.outputWeatherToChat))
+        continue;
+      const weather = GenerateWeather.fromResult(this._currentWeather?.date ?? null, this.getSeason(), foundry.utils.deepClone(records[record.key]));
+      await GenerateWeather.outputWeatherToChat(weather, [], { begins: true });
+    }
+
+    this.refreshActiveEvents(now);
+    await weatherEffects.activateFX(this._currentWeather ?? null, this.activeEventConditions());
+    if (this._currentWeather)
+      await ModuleSettings.set(ModuleSettingKeys.lastWeatherData, this._currentWeather);
+  }
+
+  /** Adds event timestamps (for strange weather) and saves the record for its date. */
+  private async saveRecord(result: NightCityResult, now: number | null): Promise<void> {
+    if (result.strange && Number.isFinite(now) && !Number.isFinite(result.strange.startTimestamp))
+      stampEvent(result, now as number, calendarFns);
+
+    const records = foundry.utils.deepClone(this.records());
+    records[result.key] = foundry.utils.deepClone(result);
+    await ModuleSettings.set(ModuleSettingKeys.nightCityRecords, records);
+  }
+
+  private records(): Record<string, NightCityResult> {
+    return (ModuleSettings.get(ModuleSettingKeys.nightCityRecords) || {}) as Record<string, NightCityResult>;
+  }
+
+  private currentTimestamp(): number | null {
+    try {
+      const ts = SimpleCalendar.api.timestamp();
+      return Number.isFinite(ts) ? ts : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private currentCalendarDate(): SimpleCalendar.DateData | null {
+    try {
+      return SimpleCalendar.api.timestampToDate(SimpleCalendar.api.timestamp());
+    } catch {
+      return this._currentWeather?.date || null;
+    }
+  }
+
+  /** Recalculate active strange events at `now`; returns true if the set changed. */
+  private refreshActiveEvents(now: number | null): boolean {
+    let events: ActiveEvent[] = [];
+    try {
+      if (Number.isFinite(now))
+        events = activeEvents(this.records(), now as number, calendarFns);
+    } catch (e) {
+      console.error('simple-weather-night-city | event calculation failed', e);
+    }
+
+    this._activeEvents = events;
+    const signature = eventSignature(events);
+    const changed = signature !== this._eventSignature;
+    this._eventSignature = signature;
+    return changed;
+  }
+
+  private activeEventConditions(): string[] {
+    return this._activeEvents.map((e) => e.condition);
+  }
+
+  private describeEvent(event: ActiveEvent): { key: string, condition: string, title: string, meta: string } {
+    let ends = '';
+    try {
+      const end = SimpleCalendar.api.timestampToDate(event.end);
+      ends = end?.display ? `${end.display.date} ${end.display.time}` : '';
+    } catch {
+      ends = '';
+    }
+    return { key: event.key, condition: event.condition, title: `Active: ${event.condition}`, meta: `Lasts ${event.duration}${ends ? ` | ends ${ends}` : ''}` };
+  }
+
+  private currentDescription(): string {
+    if (!this._currentWeather)
+      return '';
+
+    const nightCity = this._currentWeather.nightCity;
+    if (nightCity?.strange?.announced === false)
+      return 'Strange Weather';   // v0.3.6: the GM's details go on their own line (upcomingNote)
+    if (nightCity?.strange && !this._activeEvents.some((e) => e.key === nightCity.key))
+      return `${nightCity.condition} (ended)`;
+
+    return this._currentWeather.getDescription();
+  }
+
+  /** GM only: the pre-rolled Strange Weather that hasn't started yet, e.g. "Upcoming: Dust Storm at 16:00 (30 minutes)". */
+  private upcomingNote(): string {
+    const nightCity = this._currentWeather?.nightCity;
+    if (!isClientGM() || nightCity?.strange?.announced !== false)
+      return '';
+    const at = this.formatTimestamp(nightCity.strange.startTimestamp).split(' ').pop();
+    return `Upcoming: ${nightCity.condition} at ${at} (${nightCity.strange.amount} ${nightCity.strange.unit})`;
+  }
+
+  /** Original season selector: null when synced (the Night City tables then follow the calendar month). */
+  private generationSeason(): Season | null {
+    // the selector values are loaded in ready(), which can run after the first render or calendar update;
+    //    until then read the saved values without caching them (caching here let checkSeasonSync() switch
+    //    sync off before Simple Calendar had reported in)
+    const sync = this._currentSeasonSync ?? ModuleSettings.get(ModuleSettingKeys.seasonSync);
+    const season = this._currentSeason ?? ModuleSettings.get(ModuleSettingKeys.season);
+
+    return sync === false && season != null ? season : null;
+  }
+
+  /** Season table used by the manual selectors. */
+  private ncwSelectedSeason(): string {
+    const season = this.generationSeason();
+    if (season != null && SEASON_BY_SW_INDEX[season])
+      return SEASON_BY_SW_INDEX[season];
+
+    const month = this.currentCalendarDate()?.month ?? this._currentWeather?.date?.month ?? 0;
+    return seasonForMonth(month);
+  }
+
+  /** Fill the four Night City selectors for the selected season and keep the GM's choices across re-renders. */
+  private ncwPopulateSelectors(html: JQuery<HTMLElement>): void {
+    const table = SEASONS[this.ncwSelectedSeason()];
+    if (!table)
+      return;
+
+    const fill = (id: string, labels: string[], selected: number) => {
+      const select = html.find(id);
+      if (!select.length)
+        return;
+      select.empty();
+      labels.forEach((label, index) => select.append(new Option(`${index+1}. ${label}`, String(index))));
+      select.val(String(selected < labels.length ? selected : 0));
+    };
+
+    fill('#ncw-temp', table.temperature.map((t) => `${t[0]} (${t[1]}°C)`), this._ncwSelection.temperature);
+    fill('#ncw-condition', [...table.condition].map((c) => c === 'Strange' ? 'Strange Weather' : c), this._ncwSelection.condition);
+    fill('#ncw-strange', STRANGE.map((c) => c === 'Temperature Extreme' ? 'Cold Snap / Heat Wave' : c), this._ncwSelection.strange);
+    fill('#ncw-duration', [...DURATION_LABELS], this._ncwSelection.durationTable);
+
+    const toggle = () => {
+      const strange = Number(html.find('#ncw-condition').val()) === 5;
+      html.find('#ncw-strange,#ncw-duration').prop('disabled', !strange);
+    };
+
+    const remember = (id: string, field: keyof WeatherApplication['_ncwSelection']) => {
+      html.find(id).on('change', (event: JQuery.ChangeEvent) => {
+        this._ncwSelection[field] = Number((event.target as HTMLSelectElement).value) || 0;
+        toggle();
+      });
+      // compact Simple Calendar re-renders on key presses; don't let them reach it
+      html.find(id).on('keydown keyup', (e: JQuery.Event) => { e.stopPropagation(); });
+    };
+
+    remember('#ncw-temp', 'temperature');
+    remember('#ncw-condition', 'condition');
+    remember('#ncw-strange', 'strange');
+    remember('#ncw-duration', 'durationTable');
+    toggle();
+  }
+
+  /** Apply the manual selection to the current date and post it to chat like newly rolled weather (v0.3.3). A manual strange event starts now. */
   private async setNightCityManualWeather(): Promise<void> {
-    const date = (globalThis as any).SimpleCalendar?.api?.currentDateTime?.() || this._currentWeather?.date;
-    if (!date) { ui.notifications.warn('Simple Calendar date unavailable'); return; }
-    const table = SEASONS[seasonForMonth(date.month)];
-    const optionHTML = (items: string[]) => items.map((text,index) => `<option value="${index}">${index+1}. ${text}</option>`).join('');
-    const temperatures = table.temperature.map(t => `${t[0]} · ${t[1]}°C`);
-    const conditions = table.condition;
-    const content = `<form><div class="form-group"><label>Temperature</label><select name="ncw-temp">${optionHTML(temperatures)}</select></div>
-      <div class="form-group"><label>Current Conditions</label><select name="ncw-condition">${optionHTML(conditions)}</select></div>
-      <div class="form-group"><label>Strange Weather</label><select name="ncw-strange" disabled>${optionHTML([...STRANGE])}</select></div>
-      <div class="form-group"><label>Duration roll</label><select name="ncw-duration" disabled>${optionHTML(['1','2','3','4','5','6'])}</select></div></form>`;
-    const hook = Hooks.on('renderDialog', (_dialog: any, html: JQuery) => {
-      const select = html.find('[name=ncw-condition]');
-      if (!select.length) return;
-      const toggle = () => html.find('[name=ncw-strange],[name=ncw-duration]').prop('disabled', Number(select.val()) !== 5);
-      select.on('change',toggle);toggle();Hooks.off('renderDialog',hook);
-    });
-    let choice: any;
-    try { choice = await Dialog.prompt({title:'Night City Weather: Set Manually',content,callback:(html: JQuery) => ({
-      temperatureRoll:Number(html.find('[name=ncw-temp]').val())+1,
-      conditionRoll:Number(html.find('[name=ncw-condition]').val())+1,
-      strangeRoll:Number(html.find('[name=ncw-strange]').val())+1,
-      durationRoll:Number(html.find('[name=ncw-duration]').val())+1
-    })}); } finally { Hooks.off('renderDialog',hook); }
-    if (!choice) return;
-    const rolls = [choice.temperatureRoll,choice.conditionRoll,choice.strangeRoll,choice.durationRoll];
-    let i=0;
-    const {generateNightCityWeather} = await import('@/weather/nightCityRules.mjs');
-    const result = generateNightCityWeather({year:date.year,month:date.month,day:date.day}, () => { const index=i++; const sides=index===2?10:6; return ((rolls[index] || 1)-0.5)/sides; });
-    const weather = new WeatherData(date,this.getSeason(),null,null,null,result.fahrenheit);
-    weather.nightCity = result;
-    this._currentWeather=weather;
-    const records = foundry.utils.deepClone(game.settings.get(moduleJson.id,'nightCityRecords')) as Record<string, any>;
-    records[result.key]=result;
-    await game.settings.set(moduleJson.id,'nightCityRecords',records);
-    await this.activateWeather(weather);
-    await this.render();
+    if (!isClientGM())
+      return;
+
+    const date = this.currentCalendarDate();
+    if (!date) {
+      ui.notifications?.warn('Night City Weather: Simple Calendar date unavailable');
+      return;
+    }
+
+    const sel = this._ncwSelection;
+    const faces = { temperature: sel.temperature + 1, condition: sel.condition + 1, strange: sel.strange + 1, durationTable: sel.durationTable + 1 };
+    const weather = GenerateWeather.createManual(date, this.ncwSelectedSeason(), faces);
+    const now = this.currentTimestamp();
+
+    await this.saveRecord(weather.nightCity as NightCityResult, now);
+    this._currentWeather = weather;
+    this.refreshActiveEvents(now);
+    await this.activateWeather(weather, true);
+    this.render();
   }
 
   /**
-   * Generates weather for a specific climate, humidity, and hex flower cell.
-   * 
-   * @param climate The climate to use.
-   * @param humidity The humidity to use.
-   * @param hexFlowerCell The hex flower cell to use.
-   * 
-   * @remarks
-   * This function is used by the weather generation options in the configuration window
-   * to generate weather for a specific climate, humidity, and hex flower cell.
-   * 
+   * GM: end an active strange event now (it keeps its record; only its end time moves to the current in-game time).
+   * Revisiting an earlier time inside its original window still shows it, which matches the history.
+   */
+  public async endStrangeEvent(key: string): Promise<void> {
+    if (!isClientGM())
+      return;
+    const now = this.currentTimestamp();
+    const records = foundry.utils.deepClone(this.records());
+    const record = records[key];
+    if (!record?.strange || !Number.isFinite(now))
+      return;
+    const window = eventWindow(record, calendarFns);
+    if (!window || (now as number) >= window.end)
+      return;
+    record.strange.startTimestamp = window.start;
+    record.strange.endTimestamp = Math.max(window.start, now as number);
+    (record.strange as any).endedEarly = true;
+    await ModuleSettings.set(ModuleSettingKeys.nightCityRecords, records);
+
+    if (this._currentWeather?.nightCity?.key === key)
+      this._currentWeather.nightCity = foundry.utils.deepClone(record);
+    this.refreshActiveEvents(now);
+    await weatherEffects.activateFX(this._currentWeather ?? null, this.activeEventConditions());
+    if (this._currentWeather)
+      await ModuleSettings.set(ModuleSettingKeys.lastWeatherData, this._currentWeather);
+    this.render();
+  }
+
+  /**
+   * Night City has no climate/humidity/hex cells, so the upstream API call can't be honoured.
    * @internal
    */
-  public setSpecificWeather(climate: Climate, humidity: Humidity, hexFlowerCell: HexFlowerCell): void {
-    const season = this.getSeason();
-
-    log(false, 'Running weather for ' + weatherDescriptions[climate][humidity][hexFlowerCell]);
-
-    const result = GenerateWeather.createSpecificWeather(this._currentWeather?.date || null, climate, humidity, hexFlowerCell);
-    if (result) {
-      this._currentWeather = result;
-      this.activateWeather(this._currentWeather);
-      this.render();
-    }
+  public setSpecificWeather(): void {
+    ui.notifications?.warn('Night City Weather: runWeather() is not available; use the manual selectors instead.');
   }
 
   
@@ -708,18 +874,20 @@ _______________________________________
 
   
   /**
-   * Activates the given weather data; saves to settings, output to chat, display FX, and save to calendar notes if enabled.
+   * Activates the given weather data; output to chat (if requested and enabled), display FX, save to calendar
+   * notes if enabled, and save as the last weather (which also updates player clients).
    * @param weatherData the WeatherData to activate
+   * @param postToChat true only for newly rolled weather (new date or explicit regenerate)
    */
-  private async activateWeather(weatherData: WeatherData): Promise<void> {
+  private async activateWeather(weatherData: WeatherData, postToChat: boolean, chatOptions: { pendingNote?: string } = {}): Promise<void> {
     if (isClientGM()) {
       // Output to chat if enabled
-      if (ModuleSettings.get(ModuleSettingKeys.outputWeatherToChat)) {
-        GenerateWeather.outputWeatherToChat(weatherData);
+      if (postToChat && ModuleSettings.get(ModuleSettingKeys.outputWeatherToChat)) {
+        await GenerateWeather.outputWeatherToChat(weatherData, this.otherActiveEvents(weatherData), chatOptions);
       }
 
       // activate special effects
-      await weatherEffects.activateFX(weatherData);
+      await weatherEffects.activateFX(weatherData, this.activeEventConditions());
 
       // if we're saving to the calendar, do that
       if (ModuleSettings.get(ModuleSettingKeys.storeInSCNotes)) {
@@ -727,8 +895,13 @@ _______________________________________
       }
 
       // save 
-      await ModuleSettings.set(ModuleSettingKeys.lastWeatherData, this._currentWeather);        
+      await ModuleSettings.set(ModuleSettingKeys.lastWeatherData, weatherData);        
     }
+  }
+
+  /** Active strange events other than the one rolled for this weather's own date. */
+  private otherActiveEvents(weatherData: WeatherData | null): ActiveEvent[] {
+    return this._activeEvents.filter((e) => e.key !== weatherData?.nightCity?.key);
   }
 
   // save the weather to a calendar note
@@ -763,45 +936,19 @@ _______________________________________
     await newNote?.setFlag(moduleJson.id, SC_NOTE_WEATHER_FLAG_NAME, weatherData);
   }
 
-  // has the date part changed
-  private hasDateChanged(currentDate: SimpleCalendar.DateData): boolean {
-    const previous = this._currentWeather?.date;
-
-    if ((!previous && currentDate) || (previous && !currentDate))
-      return true;
-    if (!previous && !currentDate) 
-      return false;
-
-    if (this.isDateTimeValid(currentDate)) {
-      if (currentDate.day !== (previous as SimpleCalendar.DateData).day
-          || currentDate.month !== (previous as SimpleCalendar.DateData).month
-          || currentDate.year !== (previous as SimpleCalendar.DateData).year) {
-        return true;
-      }
-    } 
-    
-    // if either matches or it's invalid (so we don't want to go around updating things)
-    return false;
-  }
-
-  private isDateTimeValid(date: SimpleCalendar.DateData): boolean {
-    if (this.isDefined(date.second) && this.isDefined(date.minute) && this.isDefined(date.day) &&
-    this.isDefined(date.month) && this.isDefined(date.year)) {
-      return true;
-    }
-
-    return false;
-  }
-
-  private isDefined(value: unknown) {
-    return value !== undefined && value !== null;
-  }
-
   // access the current selections
   public getSeason(): Season | null {
     if (this._currentSeasonSync) {
       // if the season selector is set to "sync", then pull it off the date instead
-      return this._currentWeather.simpleCalendarSeason;
+      // (Night City: fall back to the calendar month when the calendar's seasons have no standard icon)
+      const fromCalendar = this._currentWeather?.simpleCalendarSeason ?? null;
+      if (fromCalendar != null)
+        return fromCalendar;
+      const month = this._currentWeather?.date?.month;
+      if (month == null)
+        return null;
+      const index = SEASON_BY_SW_INDEX.indexOf(seasonForMonth(month));
+      return index >= 0 ? index as Season : null;
     } else {
       return this._currentSeason;
     }
@@ -817,16 +964,20 @@ _______________________________________
   private onChatRepost = (event): void => {
     event.preventDefault();
 
-    if (isClientGM()) {
-      GenerateWeather.outputWeatherToChat(this._currentWeather);
+    if (isClientGM() && this._currentWeather) {
+      void GenerateWeather.outputWeatherToChat(this._currentWeather, this.otherActiveEvents(this._currentWeather));
     }
   };
 
+  /** Explicit regenerate (button or keybinding): rerolls the current date, replaces its record and posts once. */
   public async regenerateWeather() {
-    if (isClientGM()) {
-      await this.generateWeather(this._currentWeather?.date || null);
-      ModuleSettings.set(ModuleSettingKeys.lastWeatherData, this._currentWeather);        
-      await this.render();
+    if (isClientGM() && !this._manualPause) {
+      const date = this.currentCalendarDate();
+      if (!date)
+        return;
+
+      await this.rollForDate(date, this.currentTimestamp(), true);
+      this.render();
     }
   }
 
@@ -835,7 +986,7 @@ _______________________________________
     const target = event.originalEvent?.target as HTMLSelectElement;
     if (target.value === 'sync') {
       this._currentSeasonSync = true;
-      this._currentSeason = Number(this._currentWeather.simpleCalendarSeason);
+      this._currentSeason = Number(this._currentWeather?.simpleCalendarSeason ?? this._currentSeason ?? 0);
     } else {
       this._currentSeasonSync = false;
       this._currentSeason = Number(target.value);
@@ -845,69 +996,6 @@ _______________________________________
     ModuleSettings.set(ModuleSettingKeys.season, this._currentSeason);
 
     // render to update the icon and the manual weather list
-    this.render(false);
-  };
-
-  private onClimateSelectChange = (event): void => {
-    // save the value - we don't regenerate because we might be changing other settings, too, and don't want to trigger a bunch of chat messages
-    const target = event.originalEvent?.target as HTMLSelectElement;
-    this._currentClimate = Number(target.value)
-    ModuleSettings.set(ModuleSettingKeys.climate, this._currentClimate);
-
-    // set biome to blank because we adjusted manually
-    jQuery(document).find('#swr-biome-selection').val('');
-    this._currentBiome = '';
-    ModuleSettings.set(ModuleSettingKeys.biome, '');
-
-    // force the manual weather dropdown to regenerate
-    this.render(false);
-  };
-
-  private onHumiditySelectChange = (event): void => {
-    // save the value - we don't regenerate because we might be changing other settings, too, and don't want to trigger a bunch of chat messages
-    const target = event.originalEvent?.target as HTMLSelectElement;
-    this._currentHumidity = Number(target.value);
-    ModuleSettings.set(ModuleSettingKeys.humidity, this._currentHumidity);
-
-    // set biome to blank because we adjusted manually
-    jQuery(document).find('#swr-biome-selection').val('');
-    this._currentBiome = '';
-    ModuleSettings.set(ModuleSettingKeys.biome, '');
-
-    // force the manual weather dropdown to regenerate
-    this.render(false);
-  };
-
-  private onBiomeSelectChange = (event): void => {
-    const target = event.originalEvent?.target as HTMLSelectElement;
-
-    // reset the climate and humidity selects (unless we pickee the blank)
-    if (!target.value)
-      return;
-
-    const biomeMapping = biomeMappings[target.value];
-    if (biomeMapping) {
-      // save the value - we don't regenerate because we might be changing other settings, too, and don't want to trigger a bunch of chat messages
-      this._currentBiome = target.value
-      ModuleSettings.set(ModuleSettingKeys.biome, this._currentBiome);
-
-      // update the other selects
-      const climate = document.getElementById('swr-climate-selection') as HTMLSelectElement | null;
-      if (climate) {
-        climate.value = String(biomeMapping.climate);
-        this._currentClimate = biomeMapping.climate;
-        ModuleSettings.set(ModuleSettingKeys.climate, biomeMapping.climate);
-      }
-      
-      const humidity = document.getElementById('swr-humidity-selection') as HTMLSelectElement | null;
-      if (humidity) {
-        humidity.value = String(biomeMapping.humidity);
-        this._currentHumidity = biomeMapping.humidity;
-        ModuleSettings.set(ModuleSettingKeys.humidity, biomeMapping.humidity);
-      }
-    }
-
-    // force the manual weather dropdown to regenerate
     this.render(false);
   };
 
@@ -939,12 +1027,6 @@ _______________________________________
     this.updateDisplayOptions(this._displayOptions);
   }
 
-  private onToggleBiomeBar = (): void => {
-    this._displayOptions.biomeBar = !this._displayOptions.biomeBar;
-
-    this.updateDisplayOptions(this._displayOptions);
-  }
-
   private onToggleManualBar = (): void => {
     this._displayOptions.manualBar = !this._displayOptions.manualBar;
 
@@ -969,70 +1051,8 @@ _______________________________________
     }
   }
 
-  private onManualTempInput = (event?: JQuery.Event): void => {
-    event?.stopPropagation()
-    const btn = document.getElementById('swr-manual-submit') as HTMLButtonElement;
-
-    btn.disabled = !this.isTempValid();
-  }
-
-  private isTempValid(): boolean {
-    const input = document.getElementById('swr-manual-temperature') as HTMLInputElement;
-    const inputValue = input?.value;
-
-    // can only be a number
-    return (/^-?[0-9]+$/.test(inputValue));
-  }
-
-  private onSubmitWeatherClick = (): void => { void this.setNightCityManualWeather(); };
-
-  // returns the currently selected manual option in the dropdown (not necessarily what
-  //   the current weather is)
-  private getSelectedManualOption = (): {
-      value: string;
-      text: string;
-      weather: ManualOption;
-      temperature: number;
-      valid: boolean;
-  } | null => {
-    // set the temperature  based on the selected option
-    const select = document.getElementById('swr-manual-weather-selection') as HTMLSelectElement;
-
-    if (!select) 
-      return null;
-
-    const selectedValue = select.value;
-    const season = this.getSeason();
-
-    if (season===null || !selectedValue)
-      return null;
-
-    // find the option
-    return getManualOptionsBySeason(season, this._currentClimate, this._currentHumidity)[selectedValue];
-  }
-
-  private onManualWeatherChange = async (): Promise<void> => {
-    const option = this.getSelectedManualOption();
-
-    if (option==null)
-      return;
-
-    // fill in temp - but only for valid ones
-    const temp = document.getElementById('swr-manual-temperature') as HTMLInputElement;
-    if (option.valid) {
-      if (ModuleSettings.get(ModuleSettingKeys.useCelsius)) {
-        temp.value = Math.round((option.temperature-32)*5/9).toString();
-      } else {
-        temp.value = option.temperature.toString();
-      }
-    } else {
-      temp.value = '';
-    }
-
-    // trigger as if we'd entered it - to update the button status
-    this.onManualTempInput()
-
-    await this.render();
+  private onSubmitWeatherClick = (): void => {
+    void this.setNightCityManualWeather();
   }
 
   // get the class to apply to get the proper icon by season
@@ -1054,34 +1074,102 @@ _______________________________________
     return '';
   }
 
-  // override this function to handle the compact case
+  /** Collapse to / expand from the compact strip (per client, kept in the display options). */
+  public setCompact(compact: boolean): void {
+    this.updateDisplayOptions({ compact });
+  }
+
+  /** Font Awesome icon for the compact strip. */
+  private compactIcon(): string {
+    const nightCity = this._currentWeather?.nightCity;
+    if (!nightCity)
+      return 'fa-cloud-sun';
+    if (nightCity.strange?.announced === false)
+      return 'fa-circle-question';
+    const c = String(nightCity.condition).toLowerCase();
+    if (c === 'clear') return 'fa-sun';
+    if (c === 'overcast') return 'fa-cloud';
+    if (c === 'flooding') return 'fa-water';
+    if (c.startsWith('light rain') || c === 'blood rain' || c === 'acid rain') return 'fa-cloud-rain';
+    if (c.startsWith('heavy rain')) return 'fa-cloud-showers-heavy';
+    if (c === 'deadly thunderstorm') return 'fa-cloud-bolt';
+    if (c === 'radioactive windstorm') return 'fa-radiation';
+    if (c === 'inversion smog') return 'fa-smog';
+    if (c === 'ash storm' || c === 'dust storm') return 'fa-wind';
+    if (c === 'cold snap') return 'fa-snowflake';
+    if (c === 'heat wave') return 'fa-temperature-high';
+    if (c === 'blackout') return 'fa-plug-circle-xmark';
+    return 'fa-cloud-sun';
+  }
+
+  // ---- v0.3.7: attached mode sits directly below the Simple Calendar window and follows it
+  private _scObserved: HTMLElement | null = null;
+  private _scMutation: MutationObserver | null = null;
+  private _scResize: ResizeObserver | null = null;
+  private _windowResizeHooked = false;
+
+  /** Re-attach observers if Simple Calendar's window changed, then reposition. Safe to call any time. */
+  public calendarMoved(): void {
+    if (!this._attachedMode || typeof document === 'undefined')
+      return;
+    const sc = document.getElementById(SC_ID_FOR_WINDOW_WRAPPER);
+    if (sc !== this._scObserved) {
+      this._scMutation?.disconnect();
+      this._scResize?.disconnect();
+      this._scObserved = sc;
+      if (sc) {
+        this._scMutation = new MutationObserver(() => this.positionBelowCalendar());
+        this._scMutation.observe(sc, { attributes: true, attributeFilter: ['style', 'class'] });
+        if (typeof ResizeObserver !== 'undefined') {
+          this._scResize = new ResizeObserver(() => this.positionBelowCalendar());
+          this._scResize.observe(sc);
+        }
+      }
+    }
+    if (!this._windowResizeHooked && typeof window !== 'undefined') {
+      this._windowResizeHooked = true;
+      window.addEventListener('resize', () => this.positionBelowCalendar());
+    }
+    this.positionBelowCalendar();
+  }
+
+  /** Put our window directly under Simple Calendar's window, same left edge and width; hide it while SC is closed. */
+  private positionBelowCalendar(): void {
+    const el = document.getElementById(this._windowID);
+    if (!el)
+      return;
+    const sc = document.getElementById(SC_ID_FOR_WINDOW_WRAPPER);
+    const visible = !!sc && sc.isConnected && getComputedStyle(sc).display !== 'none' && !sc.classList.contains('minimized');
+    el.classList.toggle('ncw-no-calendar', !visible);
+    if (!visible || !sc)
+      return;
+    const r = sc.getBoundingClientRect();
+    el.style.position = 'fixed';
+    el.style.left = `${Math.round(r.left)}px`;
+    el.style.top = `${Math.round(r.bottom)}px`;
+    el.style.bottom = 'auto';
+    el.style.width = `${Math.round(r.width)}px`;
+    el.style.zIndex = String(Number(getComputedStyle(sc).zIndex) || 30);
+  }
+
+  // override this function to handle the attached case: our own element in the page body, kept below
+  //    Simple Calendar (v0.3.7; it used to be a side panel inside Simple Calendar's window)
   override _injectHTML(html: JQuery<HTMLElement>) {
     if (this._attachedMode) {
-
-      if (!this._attachModeHidden) {
-        // turn off any existing calendar panels
-        const existingPanels = $(`#${SC_ID_FOR_WINDOW_WRAPPER} .window-content`).find(`.${SC_CLASS_FOR_TAB_WRAPPER}.${SC_CLASS_FOR_TAB_EXTENDED}`);
-        existingPanels.addClass(SC_CLASS_FOR_TAB_CLOSED).removeClass(SC_CLASS_FOR_TAB_EXTENDED);
-
-        // if it's there we'll replace, otherwise we'll append
-        if ($('#swr-fsc-container').length === 0) {
-          // attach to the calendar
-          const siblingPanels = $(`#${SC_ID_FOR_WINDOW_WRAPPER} .window-content`).find(`.${SC_CLASS_FOR_TAB_WRAPPER}.${SC_CLASS_FOR_TAB_CLOSED}`);
-          siblingPanels.last().parent().append(html);
-        } else {
-          $('#swr-fsc-container').replaceWith(html);
-        }
-      } else {
-        // hide it
+      if (this._attachModeHidden) {
         $('#swr-fsc-container').remove();
-      }  
+        return;
+      }
+      if ($('#swr-fsc-container').length)
+        $('#swr-fsc-container').replaceWith(html);
+      else
+        $('body').append(html);
+      queueMicrotask(() => this.calendarMoved());
     } else {
       super._injectHTML(html);
     }
   }
 
-  // load the next few days of forecasts to display
-  public getForecasts(): Forecast[] { return []; }
 }
 
 export {

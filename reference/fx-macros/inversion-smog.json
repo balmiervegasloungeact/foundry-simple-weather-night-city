@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Inversion Smog",
+  "command": "FXMASTER.filters.setFilters([{\"type\":\"fog\",\"options\":{\"belowTokens\":false,\"soundFxEnabled\":false,\"color\":{\"apply\":true,\"value\":\"#e6a64c\"},\"dimensions\":0.5,\"speed\":0,\"density\":0.55}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796418500201,
+    "modifiedTime": 1796418515320,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

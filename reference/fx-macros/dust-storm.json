@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Dust Storm",
+  "command": "Hooks.call('fxmaster.updateParticleEffects', [{\"type\":\"embers\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":true,\"value\":\"#dfd93a\"},\"topDown\":false,\"scale\":1.2,\"speed\":3.5,\"lifetime\":1.6,\"density\":0.85,\"alpha\":1}}]);\nFXMASTER.filters.setFilters([{\"type\":\"fog\",\"options\":{\"belowTokens\":false,\"soundFxEnabled\":false,\"color\":{\"apply\":true,\"value\":\"#dfd93a\"},\"dimensions\":2.1,\"speed\":1.9,\"density\":0.3}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796418719914,
+    "modifiedTime": 1796418730012,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

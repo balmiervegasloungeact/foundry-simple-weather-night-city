@@ -1,0 +1,474 @@
+{
+ "name": "The Tank, AKA Nikolai Morozov (Exec)",
+ "items": [
+  {
+   "name": "Basic Tech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Melee Weapon",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Athletics",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Trading",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Electronics/Security Tech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Animal Handling",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Resist Torture/Drugs",
+   "type": "skill",
+   "system": {
+    "stat": "will"
+   }
+  },
+  {
+   "name": "Martial Arts",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "First Aid",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Paint/Draw/Sculpt",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Bureaucracy",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Riding",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Gamble",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Evasion",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Conversation",
+   "type": "skill",
+   "system": {
+    "stat": "emp"
+   }
+  },
+  {
+   "name": "Local Expert",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Land Vehicle Tech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Streetwise",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Contortionist",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Human Perception",
+   "type": "skill",
+   "system": {
+    "stat": "emp"
+   }
+  },
+  {
+   "name": "Criminology",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Composition",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Cybertech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Language (Streetslang)",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Photography/Film",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Accounting",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Sea Vehicle Tech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Wardrobe & Style",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Cryptography",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Deduction",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Pilot Sea Vehicle",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Heavy Weapons",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Drive Land Vehicle",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Shoulder Arms",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Autofire",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Weaponstech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Interrogation",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Tracking",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Library Search",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Pick Pocket",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Persuasion",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Archery",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Endurance",
+   "type": "skill",
+   "system": {
+    "stat": "will"
+   }
+  },
+  {
+   "name": "Concentration",
+   "type": "skill",
+   "system": {
+    "stat": "will"
+   }
+  },
+  {
+   "name": "Personal Grooming",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Brawling",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Demolitions",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Business",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Wilderness Survival",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Handgun",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Education",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Perception",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Lip Reading",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Bribery",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Science",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Pick Lock",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Conceal/Reveal Object",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Acting",
+   "type": "skill",
+   "system": {
+    "stat": "cool"
+   }
+  },
+  {
+   "name": "Air Vehicle Tech",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Pilot Air Vehicle",
+   "type": "skill",
+   "system": {
+    "stat": "ref"
+   }
+  },
+  {
+   "name": "Play Instrument",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Forgery",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Tactics",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  },
+  {
+   "name": "Stealth",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Paramedic",
+   "type": "skill",
+   "system": {
+    "stat": "tech"
+   }
+  },
+  {
+   "name": "Dance",
+   "type": "skill",
+   "system": {
+    "stat": "dex"
+   }
+  },
+  {
+   "name": "Language (Russian)",
+   "type": "skill",
+   "system": {
+    "stat": "int"
+   }
+  }
+ ]
+}

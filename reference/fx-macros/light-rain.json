@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Light Rain",
+  "command": "Hooks.call('fxmaster.updateParticleEffects', [{\"type\":\"rain\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#8A0303\"},\"topDown\":true,\"splash\":true,\"scale\":2.1,\"direction\":85,\"speed\":0.5,\"lifetime\":4,\"density\":2.4,\"alpha\":1}},{\"type\":\"clouds\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#8A0303\"},\"scale\":1.1,\"direction\":55,\"speed\":0.3,\"lifetime\":1.9,\"density\":0.067,\"alpha\":1,\"dropShadow\":false,\"shadowOnly\":false,\"shadowRotation\":315,\"shadowDistance\":70,\"shadowBlur\":2,\"shadowOpacity\":1}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796658696514,
+    "modifiedTime": 1796658709349,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

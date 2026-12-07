@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Heavy Rain",
+  "command": "Hooks.call('fxmaster.updateParticleEffects', [{\"type\":\"rain\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#8A0303\"},\"topDown\":true,\"splash\":true,\"scale\":2.6,\"direction\":85,\"speed\":4.4,\"lifetime\":4.4,\"density\":2.9,\"alpha\":1}}]);",
+  "img": "modules/fxmaster/assets/particle-effects/icons/rain.webp",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796417826621,
+    "modifiedTime": 1796417835517,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

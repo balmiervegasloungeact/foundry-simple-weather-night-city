@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Overcast",
+  "command": "FXMASTER.filters.setFilters([{\"type\":\"fog\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"color\":{\"apply\":false,\"value\":\"#89fe05\"},\"dimensions\":1.2,\"speed\":0.2,\"density\":0.2}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796416972360,
+    "modifiedTime": 1796416989111,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

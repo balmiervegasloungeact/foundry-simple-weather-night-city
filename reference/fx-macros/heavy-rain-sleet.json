@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Heavy Rain Sleet",
+  "command": "Hooks.call('fxmaster.updateParticleEffects', [{\"type\":\"clouds\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#8A0303\"},\"scale\":5,\"direction\":90,\"speed\":0.1,\"lifetime\":4.3,\"density\":0.015,\"alpha\":0.4,\"dropShadow\":false,\"shadowOnly\":false,\"shadowRotation\":315,\"shadowDistance\":70,\"shadowBlur\":2,\"shadowOpacity\":1}},{\"type\":\"rain\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#8A0303\"},\"topDown\":true,\"splash\":true,\"scale\":0.7,\"direction\":85,\"speed\":0.5,\"lifetime\":4,\"density\":1.6,\"alpha\":1}},{\"type\":\"hail\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#4a4845\"},\"topDown\":true,\"scale\":0.2,\"direction\":90,\"speed\":1.3,\"lifetime\":0.5,\"density\":0.4,\"alpha\":1}},{\"type\":\"snowstorm\",\"options\":{\"belowTokens\":false,\"soundFxEnabled\":false,\"tint\":{\"apply\":false,\"value\":\"#FFFFFF\"},\"topDown\":true,\"rotationStrength\":3,\"scale\":0.3,\"direction\":90,\"speed\":2.1,\"lifetime\":1,\"density\":0.45,\"alpha\":1}}]);\nFXMASTER.filters.setFilters([{\"type\":\"fog\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"color\":{\"apply\":true,\"value\":\"#ffffff\"},\"dimensions\":2.1,\"speed\":0,\"density\":0.15}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796417688351,
+    "modifiedTime": 1796417709132,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}

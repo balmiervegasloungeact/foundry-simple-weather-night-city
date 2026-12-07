@@ -2,11 +2,11 @@ import moduleJson from '@module';
 
 import { WindowPosition } from '@/window/WindowPosition';
 import { isClientGM, localize } from '@/utils/game';
-import { WeatherData } from '@/weather/WeatherData';
+
+/** v0.3.8: translation keys ('settings.x') are localized; plain text (Night City settings) is shown as written. */
+const label = (text: string): string => (/^[\w.]+$/.test(text) ? localize(text) : text);
+import { WeatherData, NightCityResult } from '@/weather/WeatherData';
 import { DisplayOptions } from '@/types/DisplayOptions';
-import { CustomMessageSettingsApplication } from '@/applications/CustomMessageSettingsApplication';
-import { Climate, Humidity } from '@/weather/climateData';
-import { Forecast } from '@/weather/Forecast';
 
 export enum ModuleSettingKeys {
   // displayed in settings
@@ -19,7 +19,8 @@ export enum ModuleSettingKeys {
   FXByScene = 'FXByScene',  // should we use FX by scene or by module
   attachToCalendar = 'attachToCalendar',  // should we attach to simple calendar instead of standalone window
   storeInSCNotes = 'storeInSCNotes',   // should we store weather in simple calendar notes 
-  useForecasts = 'useForecasts',   // should we generate and display forecasts?
+  nightCityFreeze = 'nightCityFreeze',   // Night City: freeze the displayed weather and FX while dates move
+  overcastFX = 'overcastFX',   // Night City: show the GM's Overcast fog preset (contract default: off)
 
   // players can set
   useCelsius = 'useCelsius',   // should we use Celsius
@@ -29,19 +30,14 @@ export enum ModuleSettingKeys {
 
   // internal only
   fxActive = 'fxActive',   // are the fx currently showing
-  activeFXMParticleEffects = 'activeFXMParticleEffects',     // the list of active fx particle effects; need to save because FXMaster saves them
-  activeFXMFilterEffects = 'activeFXMFilterEffects',     // the list of active fx filter effects; need to save because FXMaster saves them
   windowPosition = 'windowPosition',   // the current position of the window
   displayOptions = 'displayOptions',  // how is the application window configured
   lastWeatherData = 'lastWeatherData',  // the previously generated weather data
   season = 'season',   // the current season
   seasonSync = 'seasonSync',       // should we sync with simple calendar
-  biome = 'biome',  // the current biome
-  climate = 'climate',   // the current climate
-  humidity = 'humidity',   // the current humidity
   manualPause = 'manualPause',   // is the manual pause currently active (will prevent any auto or regen updates)
-  customChatMessages = 'customChatMessages',  // [climate][humidity][index]: message
-  forecasts = 'forecasts',   // a map from the timestamp for a day to a Forecast object for that day
+  nightCityRecords = 'nightCityRecords',   // Night City: date key (year:month:day, zero-based) -> DLC result
+  legacyRecords = 'records',   // Night City v0.1.x prototype records; migrated into nightCityRecords
   previousVersion = 'previousVersion',   // the previous version of the module - checked in init() to determine if any data migration is needed
 }
 
@@ -54,7 +50,8 @@ type SettingType<K extends ModuleSettingKeys> =
     K extends ModuleSettingKeys.FXByScene ? boolean :
     K extends ModuleSettingKeys.attachToCalendar ? boolean :
     K extends ModuleSettingKeys.storeInSCNotes ? boolean :
-    K extends ModuleSettingKeys.useForecasts ? boolean :
+    K extends ModuleSettingKeys.nightCityFreeze ? boolean :
+    K extends ModuleSettingKeys.overcastFX ? boolean :
     K extends ModuleSettingKeys.useCelsius ? boolean :
     K extends ModuleSettingKeys.playSound ? boolean :
     // K extends ModuleSettingKeys.normalizeVolume ? boolean :
@@ -65,15 +62,10 @@ type SettingType<K extends ModuleSettingKeys> =
     K extends ModuleSettingKeys.season ? number :
     K extends ModuleSettingKeys.seasonSync ? boolean :
     K extends ModuleSettingKeys.fxActive ? boolean :
-    K extends ModuleSettingKeys.activeFXMParticleEffects ? string[] :
-    K extends ModuleSettingKeys.activeFXMFilterEffects ? string[] :
     K extends ModuleSettingKeys.windowPosition ? (WindowPosition | null) :
-    K extends ModuleSettingKeys.biome ? string :
-    K extends ModuleSettingKeys.climate ? number :
-    K extends ModuleSettingKeys.humidity ? number :
     K extends ModuleSettingKeys.manualPause ? boolean :
-    K extends ModuleSettingKeys.customChatMessages ? string[][][] :
-    K extends ModuleSettingKeys.forecasts ? Record<string, Forecast> :
+    K extends ModuleSettingKeys.nightCityRecords ? Record<string, NightCityResult> :
+    K extends ModuleSettingKeys.legacyRecords ? Record<string, NightCityResult> :
     never;  
 
 export class ModuleSettings {
@@ -82,30 +74,22 @@ export class ModuleSettings {
   }
 
   public static get<T extends ModuleSettingKeys>(setting: T): SettingType<T> {
-    if (!game.settings.settings.has(`${moduleJson.id}.${setting}`)) return undefined as SettingType<T>;
+    // never throw for a setting that isn't registered (e.g. while init is still running)
+    if (!game.settings?.settings?.has(`${moduleJson.id}.${setting}`))
+      return undefined as SettingType<T>;
+
     if (setting === ModuleSettingKeys.lastWeatherData) {
       const loaded = game.settings.get(moduleJson.id, setting) as SettingType<T> as WeatherData;  // not really WeatherData - need to attach functions
 
-      if (loaded) {
-        // validate - if invalid, pretend we didn't find anything
-        if (!WeatherData.validateWeatherParameters(loaded.climate as Climate, loaded.humidity, loaded.hexFlowerCell)) {
-          return null as SettingType<T>;
-        } else {
-          return new WeatherData(loaded.date, loaded.season, loaded.humidity, loaded.climate, loaded.hexFlowerCell, loaded.temperature) as SettingType<T>;
-        }
-      } else {
-        return null as SettingType<T>;
-      }
-    } else if (setting === ModuleSettingKeys.forecasts) {
-      // need to cast to forecasts
-      const loaded = game.settings.get(moduleJson.id, setting) as Record<string, Forecast>;
-      const cleaned = {} as Record<string, Forecast>;
-
-      for (const key in loaded) {
-        cleaned[key] = new Forecast(loaded[key].timestamp, loaded[key].climate, loaded[key].humidity, loaded[key].hexFlowerCell);
+      // Night City weather has no climate/humidity/hex cell; rebuild it with its DLC result attached
+      if (loaded?.nightCity) {
+        const restored = new WeatherData(loaded.date, loaded.season, null, null, null, loaded.nightCity.fahrenheit);
+        restored.nightCity = foundry.utils.deepClone(loaded.nightCity);
+        return restored as SettingType<T>;
       }
 
-      return cleaned as SettingType<T>;
+      // v0.3.12: upstream (non-Night City) saved weather is ignored
+      return null as SettingType<T>;
     } else {
       // for some reason booleans are sometimes coming back as Boolean
       if (game.settings.get(moduleJson.id, setting) instanceof Boolean) {
@@ -148,14 +132,7 @@ export class ModuleSettings {
     //     icon: "fa fa-calendar",
     //     type: WeatherApplication,
     // },
-    {
-      settingID: 'mySettingsMenu',
-      name: 'settings.customWeather',
-      label: 'swr.settings.customWeatherButton',   // localized by Foundry
-      hint: 'settings.customWeatherHelp',
-      icon: 'fas fa-bars',               // A Font Awesome icon used in the submenu button
-      type: CustomMessageSettingsApplication,
-    }
+    // Upstream 'custom chat messages per climate/humidity/hex cell' menu removed: those cells don't exist in Night City Edition
   ];
 
   // these are local menus (shown at top)
@@ -231,11 +208,17 @@ export class ModuleSettings {
       type: Boolean,
     },
     {
-      settingID: ModuleSettingKeys.useForecasts, 
-      name: 'settings.useForecasts',
-      hint: 'settings.useForecastsHelp',
+      settingID: ModuleSettingKeys.nightCityFreeze,
+      name: 'Freeze displayed weather',
+      hint: 'While on, the displayed weather and visual effects stay unchanged when the date moves. Nothing is rolled or saved. (Pause Generation, in the weather window, instead stops new rolls but still restores saved dates.)',
+      default: false,
+      type: Boolean,
+    },
+    {
+      settingID: ModuleSettingKeys.overcastFX,
+      name: 'Overcast fog effect',
+      hint: 'Show the GM\'s light fog preset on Overcast days. Turn off for no Overcast visual.',
       default: true,
-      requiresReload: true,    
       type: Boolean,
     },
   ];
@@ -246,7 +229,7 @@ export class ModuleSettings {
       settingID: ModuleSettingKeys.useCelsius, 
       name: 'settings.useCelsius',
       hint: 'settings.useCelsiusHelp',
-      default: false,
+      default: true,
       type: Boolean,
     },
     {
@@ -269,26 +252,14 @@ export class ModuleSettings {
       settingID: ModuleSettingKeys.soundVolume,
       name: 'settings.soundVolume',
       hint: 'settings.soundVolumeHelp',
-      default: 0.5,
+      default: 30,   // v0.3.4: was 0.5 on a 0-100 scale, i.e. almost silent
       requiresReload: true,
-      type: new foundry.data.fields.NumberField({ nullable: false, min: 0, max: 100, step: 1, initial: 50}),
+      type: new foundry.data.fields.NumberField({ nullable: false, min: 0, max: 100, step: 1, initial: 30}),
     },
   ];
 
   // these are globals only used internally
   private static internalParams: (ClientSettings.PartialSettingConfig & { settingID: ModuleSettingKeys })[] = [
-    {
-      settingID: ModuleSettingKeys.activeFXMParticleEffects,
-      name: 'Active FX particle effects',
-      type: Array,
-      default: []
-    },
-    {
-      settingID: ModuleSettingKeys.activeFXMFilterEffects,
-      name: 'Active FX filter effects',
-      type: Array,
-      default: []
-    },
     {
       settingID: ModuleSettingKeys.lastWeatherData,
       name: 'Last weather data',
@@ -308,42 +279,20 @@ export class ModuleSettings {
       default: true
     },
     {
-      settingID: ModuleSettingKeys.biome,
-      name: 'Last biome',
-      type: String,
-      default: ''
-    },
-    {
-      settingID: ModuleSettingKeys.climate,
-      name: 'Last climate',
-      type: Number,
-      default: 0
-    },
-    {
-      settingID: ModuleSettingKeys.humidity,
-      name: 'Last humidity',
-      type: Number,
-      default: 0
-    },
-    {
       settingID: ModuleSettingKeys.manualPause,
       name: 'Manual pause',
       type: Boolean,
       default: false
     },
     {
-      settingID: ModuleSettingKeys.customChatMessages,
-      name: 'Custom chat messages',
-      type: Array,
-      default: new Array(Object.keys(Climate).length/2)
-      .fill('')
-      .map(() => new Array(Object.keys(Humidity).length/2)
-        .fill('')
-        .map(() => new Array(37).fill('')))
+      settingID: ModuleSettingKeys.nightCityRecords,
+      name: 'Night City date records',
+      type: Object,
+      default: {}
     },
     {
-      settingID: ModuleSettingKeys.forecasts,
-      name: 'Forecasts',
+      settingID: ModuleSettingKeys.legacyRecords,
+      name: 'Night City prototype records (migrated)',
       type: Object,
       default: {}
     },
@@ -389,8 +338,8 @@ export class ModuleSettings {
 
       ModuleSettings.registerMenu(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : '',
-        hint: settings.hint ? localize(settings.hint) : '',
+        name: settings.name ? label(settings.name) : '',
+        hint: settings.hint ? label(settings.hint) : '',
         restricted: true,
       });
     }
@@ -400,8 +349,8 @@ export class ModuleSettings {
 
       ModuleSettings.registerMenu(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : '',
-        hint: settings.hint ? localize(settings.hint) : '',
+        name: settings.name ? label(settings.name) : '',
+        hint: settings.hint ? label(settings.hint) : '',
         restricted: false,
       });
     }
@@ -411,8 +360,8 @@ export class ModuleSettings {
 
       ModuleSettings.register(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : '',
-        hint: settings.hint ? localize(settings.hint) : '',
+        name: settings.name ? label(settings.name) : '',
+        hint: settings.hint ? label(settings.hint) : '',
         scope: 'world',
         config: true,
       });
@@ -423,8 +372,8 @@ export class ModuleSettings {
 
       ModuleSettings.register(settingID, {
         ...settings,
-        name: settings.name ? localize(settings.name) : '',
-        hint: settings.hint ? localize(settings.hint) : '',
+        name: settings.name ? label(settings.name) : '',
+        hint: settings.hint ? label(settings.hint) : '',
         scope: 'client',
         config: true,
       });

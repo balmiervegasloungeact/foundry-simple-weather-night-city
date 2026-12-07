@@ -1,0 +1,28 @@
+{
+  "type": "script",
+  "name": "Hot Temperature Heat Wave",
+  "command": "FXMASTER.filters.setFilters([{\"type\":\"underwater\",\"options\":{\"belowTokens\":true,\"soundFxEnabled\":false,\"speed\":24,\"scale\":17}}]);",
+  "img": "icons/svg/windmill.svg",
+  "author": "szGCovOo1WKh8qq1",
+  "scope": "global",
+  "folder": null,
+  "flags": {
+    "advanced-macros": {
+      "runForSpecificUser": ""
+    },
+    "exportSource": {
+      "world": "cpr-test",
+      "system": "cyberpunk-red-core",
+      "coreVersion": "12.343",
+      "systemVersion": "v0.92.4"
+    }
+  },
+  "_stats": {
+    "coreVersion": "12.343",
+    "systemId": "cyberpunk-red-core",
+    "systemVersion": "v0.92.4",
+    "createdTime": 1796485119754,
+    "modifiedTime": 1796485158688,
+    "lastModifiedBy": "szGCovOo1WKh8qq1"
+  }
+}
