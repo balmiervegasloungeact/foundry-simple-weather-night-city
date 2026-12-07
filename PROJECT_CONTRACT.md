@@ -1,6 +1,6 @@
 # PROJECT CONTRACT: Simple Weather: Night City Edition
 
-**Updated: 2026-12-07 (v0.3.11)**  
+**Updated: 2026-12-07 (v0.3.12)**  
 **Status: Living development contract, authoritative for subsequent work**
 
 ## 1. Objective and non-negotiable architecture
@@ -279,3 +279,16 @@ A release is suitable for the **live campaign** only after:
 - **FX (GM macros, reference/fx-macros/heavy-rain.json and light-rain.json):** Heavy Rain/Sleet above 4 °C uses the Heavy Rain particles (rain only) and keeps the sleet preset's fog filter. Light Rain (and Light Rain/Sleet above 4 °C) uses the GM's Light Rain macro; its cloud speed 0.3 is raised to 0.5 by the minimum cloud speed rule (v0.3.4). Other presets unchanged.
 - **Compact GM reminders:** no "Night City Weather: GM reminders" header; each condition is a block with a small bold underlined heading, the draggable item link and penalty on one line ("-2 REF/DEX checks"), brief rules and the roll/request buttons. Rulebook page references and protective-gear/mitigation notes are removed from reminders, the condition-added prompt, roll-table results and check cards (CHECKS notes empty). Item descriptions keep the full reference text.
 - **Verification:** 104 automated tests. Not yet tested in Foundry: reminder appearance in chat.
+
+##### 29. v0.3.12 cleanup (2026-12-07)
+- **CPR-Test (v0.3.11), GM report:** warm Light Rain/Sleet, warm Heavy Rain/Sleet, compact reminders and mitigation-free check card passed.
+- **Code review (GM request) outcome:** no conflicts with the GM's module list found (no method wrapping; hooks only; only `swnc_` FXMaster keys are ever removed). Changes in this release:
+  - **Removed upstream leftovers:** hex-flower weather tables and effects (`weatherMap.ts`, `effectsMap.ts`, `manualWeather.ts`, `Forecast.ts`), biome/climate/humidity selections, unused settings (`biome`, `climate`, `humidity`, `customChatMessages`, `activeFXMParticleEffects`, `activeFXMFilterEffects`), unused Simple Calendar side-panel constants and CSS. Bundle about 224 KB to 154 KB. Saved values of removed settings stay in the world database unused (harmless).
+  - **Volume repair runs once per client** (`displayOptions.volumeFixed`); a deliberate 0 or 1 is no longer reset at login.
+  - **World migrations run once per module version** (`previousVersion`): legacy record merge and the v0.3.8 condition rename (was every load).
+  - **Test hook removed from the live module** (`__ncwCardAction`); tests use a module export instead.
+  - **Player check rolls with no GM online** are refused with a warning instead of being lost.
+  - **Sound settings labelled honestly:** "Play weather sounds? (GM)" and "Weather volume (GM)"; players use the Environment slider (the playlist is driven by the GM's client).
+  - **module.json:** minimum Foundry 12; authors list this edition and credits the original author; readme/bugs/changelog point to this repository (licence still links to upstream for attribution).
+- **GM setting advice (no code):** untick "Store weather in Simple Calendar?" (the module keeps its own date records; the option rewrites a Simple Calendar note on every date change). Use "Enable/disable FX by scene?" for interiors.
+- **Verification:** 108 automated tests. Not yet tested in Foundry.
